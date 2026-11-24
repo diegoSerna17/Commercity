@@ -643,6 +643,20 @@ Notas:
 
 **Requisitos:** Node.js 22+ (el frontend exige `>=22.22.2`), npm y acceso a una base de datos MySQL 8 (el servidor compartido del equipo o una local).
 
+### Instalación rápida (un solo comando)
+
+Desde la raíz del repositorio, después de clonar:
+
+```bash
+npm run setup                          # instala todo y pregunta por la BD local
+npm run setup -- --sin-bd              # sin tocar MySQL
+npm run setup -- --omitir=escritorio   # salta módulos: backend,frontend,movil,escritorio
+```
+
+`setup.mjs` revisa Node 22+, npm y el cliente `mysql`; corre `npm ci` en `backend`, `frontend`, `apps/movil` y `apps/escritorio`; crea `backend/.env` con `DB_NAME=commercity_dev` y `JWT_SECRET`/`CRYPTO_SECRET_KEY` aleatorios (si ya existe, no lo toca); y, solo si lo confirmas, crea la BD local `commercity_dev` con el esquema, el seed y las migraciones. Nunca toca las bases compartidas y la contraseña de MySQL no viaja por argumentos.
+
+### Instalación manual
+
 Los pasos 4 y 5 son opcionales: solo se necesitan si vas a probar la app móvil o la de escritorio.
 
 ```bash

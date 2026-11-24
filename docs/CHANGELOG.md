@@ -8,6 +8,25 @@ La version nunca se edita a mano: la fuente es `VERSION` en la raiz y se
 propaga con `node tools/sync-version.mjs`; se comprueba con
 `node tools/verificar-version.mjs`.
 
+## [Sin publicar]
+
+### Agregado
+
+- **Instalador único**: `setup.mjs` + `package.json` en la raíz (`npm run
+  setup`). Instala dependencias de backend, frontend, móvil y escritorio, crea
+  `backend/.env` con `DB_NAME=commercity_dev` y secretos aleatorios, y con
+  confirmación crea la BD local con esquema, seed y migraciones. Opciones
+  `--sin-bd` y `--omitir=`. Sin dependencias externas; nunca toca las bases
+  compartidas. Probado de cero en Linux con MySQL 8.0: 4 módulos instalados,
+  20 usuarios del seed y `/health` con `db: ok`.
+
+### Conocido
+
+- En Linux/Mac `npm run db:migrate` aborta con "checksum distinto" en la 015:
+  los checksums del ledger en `schema_commercity.sql` se calcularon con saltos
+  de línea CRLF (Windows). En Windows con `core.autocrlf=true` coincide. La BD
+  queda completa igual; pendiente normalizar CRLF en `aplicar-migraciones.mjs`.
+
 ## [1.5.9] - 2026-11-13
 
 Lote de re-auditoría backend/API: dependencias, registro en apps, cuenta de la
