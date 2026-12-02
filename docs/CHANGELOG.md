@@ -61,7 +61,7 @@ cerrada (#11). Base: `fix/plan-1.5-fase1-seguridad`; rama
 ### Pruebas
 
 - Backend: 676/676; cobertura 97.18 % lineas / 90.11 % ramas.
-- Frontend: 510/510 y `npm run lint` limpio.
+- Frontend: 511/511 y `npm run lint` limpio.
 
 ### Pendiente
 
