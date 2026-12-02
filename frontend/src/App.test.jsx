@@ -194,17 +194,29 @@ describe("App", () => {
     expect(await screen.findByText("Pagina Tienda")).toBeInTheDocument();
   });
 
+  it("deja entrar al comprador al perfil (RF11)", async () => {
+    // Arrange
+    setCurrentUser({ roles: ["comprador"] });
+
+    // Act
+    renderApp("/profile");
+
+    // Assert
+    expect(await screen.findByText("Pagina Perfil Vendedor")).toBeInTheDocument();
+    expect(screen.queryByText("Pagina Login")).not.toBeInTheDocument();
+  });
+
   it("redirige a login si la verificacion del rol da 401", async () => {
     // Arrange
     setCurrentUser({ roles: ["vendedor"] });
     obtenerMiUsuario.mockRejectedValue({ status: 401 });
 
     // Act
-    renderApp("/profile");
+    renderApp("/orders");
 
     // Assert
     expect(await screen.findByText("Pagina Login")).toBeInTheDocument();
-    expect(screen.queryByText("Pagina Perfil Vendedor")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pagina Pedidos")).not.toBeInTheDocument();
   });
 
   it("niega el acceso si falla la red al verificar el rol (fail-closed)", async () => {
@@ -213,13 +225,11 @@ describe("App", () => {
     obtenerMiUsuario.mockRejectedValue(new Error("sin conexion"));
 
     // Act
-    renderApp("/PerfilVendedor");
+    renderApp("/orders");
 
     // Assert
     expect(await screen.findByText("Pagina Login")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Pagina Perfil Vendedor")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Pagina Pedidos")).not.toBeInTheDocument();
   });
 
   it("muestra la pagina 404 en una ruta desconocida", async () => {

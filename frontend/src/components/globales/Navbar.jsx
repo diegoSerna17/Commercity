@@ -25,6 +25,7 @@ import {
   ClipboardList,
   History,
   Settings,
+  LayoutDashboard,
 } from "lucide-react";
 import {
   getCurrentUser,
@@ -41,12 +42,18 @@ const NAV_SECTIONS = [
     items: [
       { name: "Inicio", icon: Home, path: "/" },
       { name: "Carrito", icon: ShoppingCart, path: "/cart" },
+      {
+        name: "Panel admin",
+        icon: LayoutDashboard,
+        path: "/admin",
+        roles: ["administrador"],
+      },
     ],
   },
   {
     label: "Cuenta",
     items: [
-      { name: "Perfil", icon: User, path: "/profile", roles: ["vendedor", "administrador"] },
+      { name: "Perfil", icon: User, path: "/profile" },
       { name: "Tienda", icon: Store, path: "/store", roles: ["vendedor", "administrador"] },
       { name: "Pedidos", icon: ClipboardList, path: "/orders", roles: ["vendedor", "administrador"] },
       { name: "Historial de compras", icon: History, path: "/history" },

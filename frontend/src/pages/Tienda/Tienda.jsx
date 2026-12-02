@@ -9,7 +9,6 @@ import {
   obtenerEstadisticasTienda,
   validarMiTienda,
 } from "../../services/tienda.service.js";
-import { formatPriceRounded } from "../../utils/formatPrice.js";
 
 function DatoValidacion({ titulo, ok, detalle }) {
   return (
@@ -72,7 +71,6 @@ export default function Tienda() {
   }, [esVendedor, cargarTienda]);
 
   const cuenta = validacion?.cuenta_bancaria ?? null;
-  const flujo = validacion?.flujo_90_10 ?? null;
 
   return (
     <div className="bg-surface-container-lowest text-on-surface font-sans min-h-screen md:min-h-0 flex flex-col overflow-y-auto">
@@ -97,37 +95,17 @@ export default function Tienda() {
             <StatsSection tarjetas={tarjetas} ingresos={ingresos} />
 
             {validacion && (
-              <section className="space-y-3 sm:space-y-4">
-                <div>
-                  <h2 className="font-sans font-bold text-on-surface text-lg sm:text-xl">
-                    Validación de Mi Tienda
-                  </h2>
-                  <p className="font-sans text-brand-muted-text text-xs sm:text-sm">
-                    Estado de tu cuenta bancaria y del reparto 90/10
-                  </p>
-                </div>
-
-                <ul className="bg-auth-card-bg border border-border-subtle rounded-card p-4 sm:p-5 space-y-4 shadow-lg">
-                  <DatoValidacion
-                    titulo={cuenta?.completa ? "Cuenta bancaria completa" : "Cuenta bancaria pendiente"}
-                    ok={Boolean(cuenta?.completa)}
-                    detalle={
-                      cuenta?.completa
-                        ? `${cuenta.banco} · ${cuenta.tipo_cuenta} · ${cuenta.numero_enmascarado ?? ""}`
-                        : "Registra titular, banco, tipo y número de cuenta (RF131-RF133)"
-                    }
-                  />
-                  <DatoValidacion
-                    titulo={flujo?.validado ? "Reparto 90/10 consistente" : "Revisar reparto 90/10"}
-                    ok={Boolean(flujo?.validado)}
-                    detalle={
-                      flujo
-                        ? `${flujo.lineas_analizadas} líneas analizadas · ${flujo.lineas_incoherentes} incoherentes · neto esperado ${formatPriceRounded(flujo.totales?.vendedor_90_esperado ?? 0)}`
-                        : "Sin líneas de venta para validar"
-                    }
-                  />
-                </ul>
-              </section>
+              <ul className="bg-auth-card-bg border border-border-subtle rounded-card p-4 sm:p-5 space-y-4 shadow-lg">
+                <DatoValidacion
+                  titulo={cuenta?.completa ? "Cuenta bancaria completa" : "Cuenta bancaria pendiente"}
+                  ok={Boolean(cuenta?.completa)}
+                  detalle={
+                    cuenta?.completa
+                      ? `${cuenta.banco} · ${cuenta.tipo_cuenta} · ${cuenta.numero_enmascarado ?? ""}`
+                      : "Registra titular, banco, tipo y número de cuenta (RF131-RF133)"
+                  }
+                />
+              </ul>
             )}
 
             <BankAccountForm onGuardado={cargarTienda} />

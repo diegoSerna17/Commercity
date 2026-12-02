@@ -75,7 +75,7 @@ describe("Tienda", () => {
     expect(validarMiTienda).not.toHaveBeenCalled();
   });
 
-  it("carga estadisticas, ingresos y validacion del vendedor (RF121/RF130-RF139)", async () => {
+  it("carga estadisticas, ingresos y la cuenta bancaria del vendedor (RF121/RF130-RF139)", async () => {
     // Arrange
     getCurrentUser.mockReturnValue(VENDEDOR);
 
@@ -83,11 +83,16 @@ describe("Tienda", () => {
     renderTienda();
 
     // Assert
-    expect(await screen.findByText("Validación de Mi Tienda")).toBeInTheDocument();
+    expect(await screen.findByText("Cuenta bancaria completa")).toBeInTheDocument();
     expect(listarIngresos).toHaveBeenCalledWith({ porPagina: 5 });
-    expect(screen.getByText("Cuenta bancaria completa")).toBeInTheDocument();
-    expect(screen.getByText("Reparto 90/10 consistente")).toBeInTheDocument();
     expect(screen.getByTestId("bank-account-form")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Validación de Mi Tienda")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Reparto 90/10 consistente")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/reparto 90\/10/i)).not.toBeInTheDocument();
   });
 
   it("muestra el error cuando falla la carga de la tienda", async () => {

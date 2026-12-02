@@ -278,7 +278,7 @@ const Header = ({ title, showSearch = true, onSelectProduct }) => {
           </div>
           <button
             className="hover:text-on-surface transition-colors flex items-center justify-center"
-            onClick={() => navigate("/login")}
+            onClick={() => navigate(getCurrentUser() ? "/profile" : "/login")}
             aria-label="Perfil"
           >
             <User className="w-5 h-5 sm:w-6 sm:h-6" />

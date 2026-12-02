@@ -13,6 +13,11 @@ vi.mock("mysql2/promise", () => {
     if (typeof sql === "string" && sql.includes("AS revocado")) {
       return Promise.resolve([[{ activo: 1, token_version: 0, revocado: 0 }], undefined]);
     }
+    // RF131/RF139: publicar exige cuenta bancaria; este archivo prueba las
+    // ramas de validacion de la subida, no la cuenta.
+    if (typeof sql === "string" && sql.includes("FROM datos_bancarios")) {
+      return Promise.resolve([[CUENTA_VENDEDOR], undefined]);
+    }
     return queryInterna(sql, ...resto);
   });
   query.mockImplementation = (fn) => { queryInterna.mockImplementation(fn); return query; };
@@ -35,7 +40,20 @@ vi.mock("mysql2/promise", () => {
   };
 });
 
-process.env.JWT_SECRET = process.env.JWT_SECRET || "secreto_test";
+const { encryptSensitive } = await import("../utils/crypto.js");
+
+// Cuenta bancaria completa del vendedor del token (id 3) para las pruebas de
+// subida; el middleware de cuenta se prueba aparte.
+const CUENTA_VENDEDOR = {
+  id: 1,
+  usuario_id: 3,
+  titular_nombre: encryptSensitive("Vendedor de Prueba", { aad: "3" }),
+  banco: "Bancolombia",
+  tipo_cuenta: "ahorros",
+  numero_cuenta: encryptSensitive("1234567890", { aad: "3" }),
+  es_commercity: 0,
+  updated_at: null,
+};
 
 const IMAGEN_JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(24)]);
 

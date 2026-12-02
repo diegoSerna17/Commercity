@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,13 +9,19 @@ import {
   crearProducto,
   eliminarProductoPropio,
   listarMisProductos,
+  listarProductos,
 } from "../../services/productos.service.js";
 import {
   listarSeguidores,
   listarSiguiendo,
 } from "../../services/seguidores.service.js";
 import { listarCalificacionesVendedor } from "../../services/calificaciones.service.js";
-import { getCurrentUser } from "../../api/client.js";
+import {
+  actualizarPerfil,
+  obtenerMiUsuario,
+} from "../../services/usuarios.service.js";
+import { obtenerMiCuentaBancaria } from "../../services/tienda.service.js";
+import { getCurrentUser, setCurrentUser } from "../../api/client.js";
 import {
   crearArchivoImagen,
   mockFileReader,
@@ -59,10 +65,20 @@ vi.mock("../../components/perfil/SeguidoresModal", () => ({
 
 vi.mock("../../services/productos.service.js", () => ({
   listarMisProductos: vi.fn(),
+  listarProductos: vi.fn(),
   crearProducto: vi.fn(),
   actualizarProducto: vi.fn(),
   cambiarEstadoProducto: vi.fn(),
   eliminarProductoPropio: vi.fn(),
+}));
+
+vi.mock("../../services/usuarios.service.js", () => ({
+  actualizarPerfil: vi.fn(),
+  obtenerMiUsuario: vi.fn(),
+}));
+
+vi.mock("../../services/tienda.service.js", () => ({
+  obtenerMiCuentaBancaria: vi.fn(),
 }));
 
 vi.mock("../../services/seguidores.service.js", () => ({
@@ -76,6 +92,7 @@ vi.mock("../../services/calificaciones.service.js", () => ({
 
 vi.mock("../../api/client.js", () => ({
   getCurrentUser: vi.fn(),
+  setCurrentUser: vi.fn(),
 }));
 
 function productoApi(sobreescribir = {}) {
@@ -121,17 +138,42 @@ function renderPerfil() {
 describe("PerfilVendedor", () => {
   beforeEach(() => {
     listarMisProductos.mockReset();
+    listarProductos.mockReset();
     crearProducto.mockReset();
     actualizarProducto.mockReset();
     cambiarEstadoProducto.mockReset();
     eliminarProductoPropio.mockReset();
     listarSiguiendo.mockReset();
     listarSeguidores.mockReset();
+    listarSiguiendo.mockResolvedValue({ data: [] });
+    listarSeguidores.mockResolvedValue({ data: [] });
+    listarMisProductos.mockResolvedValue({ data: { productos: [] } });
     listarCalificacionesVendedor.mockReset();
     listarCalificacionesVendedor.mockResolvedValue({
       data: { resumen: { promedio: null, total: 0 }, calificaciones: [] },
       paginacion: { pagina: 1, por_pagina: 5, total: 0, total_paginas: 1 },
     });
+    listarProductos.mockResolvedValue({ data: { productos: [] } });
+    actualizarPerfil.mockReset();
+    actualizarPerfil.mockResolvedValue({
+      success: true,
+      data: { foto_perfil: "/uploads/ana-nueva.png" },
+    });
+    obtenerMiUsuario.mockReset();
+    obtenerMiUsuario.mockResolvedValue({
+      success: true,
+      data: {
+        id: 10,
+        nombre_completo: "Ana Perez",
+        foto_perfil: "/uploads/ana.png",
+        descripcion_personal: "Me gusta encontrar productos de buena calidad.",
+      },
+    });
+    obtenerMiCuentaBancaria.mockReset();
+    obtenerMiCuentaBancaria.mockResolvedValue({
+      data: { registrado: true, datos: { tiene_datos_registrados: true } },
+    });
+    setCurrentUser.mockReset();
     getCurrentUser.mockReset();
     getCurrentUser.mockReturnValue(
       usuarioFalso("vendedor", { foto_perfil: "/uploads/ana.png" })
@@ -270,10 +312,43 @@ describe("PerfilVendedor", () => {
     alerta.mockRestore();
   });
 
-  it("genera la vista previa cuando el avatar es una imagen", async () => {
+  it("guarda la foto de perfil y refleja la URL del backend (RF14/RF15)", async () => {
     // Arrange
     const restaurar = mockFileReader("data:image/png;base64,QUJD");
     prepararCarga();
+    const archivo = crearArchivoImagen();
+    const { container } = renderPerfil();
+    await screen.findByText("Teclado mecanico");
+    const input = container.querySelector('input[type="file"]');
+
+    // Act
+    fireEvent.change(input, {
+      target: { files: [archivo] },
+    });
+
+    // Assert
+    await waitFor(() =>
+      expect(actualizarPerfil).toHaveBeenCalledWith({}, archivo)
+    );
+    await waitFor(() =>
+      expect(screen.getByAltText("Avatar de Ana Perez")).toHaveAttribute(
+        "src",
+        expect.stringContaining("/uploads/ana-nueva.png")
+      )
+    );
+    expect(actualizarPerfil).toHaveBeenCalledTimes(1);
+    expect(setCurrentUser).toHaveBeenCalledWith(
+      expect.objectContaining({ foto_perfil: "/uploads/ana-nueva.png" })
+    );
+    expect(screen.getByText("Foto de perfil actualizada.")).toBeInTheDocument();
+    restaurar();
+  });
+
+  it("restaura la foto anterior si el backend rechaza el avatar", async () => {
+    // Arrange
+    const restaurar = mockFileReader("data:image/png;base64,QUJD");
+    prepararCarga();
+    actualizarPerfil.mockRejectedValueOnce(new Error("No se pudo subir la foto"));
     const { container } = renderPerfil();
     await screen.findByText("Teclado mecanico");
     const input = container.querySelector('input[type="file"]');
@@ -284,13 +359,13 @@ describe("PerfilVendedor", () => {
     });
 
     // Assert
+    expect(
+      await screen.findByText("No se pudo subir la foto")
+    ).toBeInTheDocument();
     expect(screen.getByAltText("Avatar de Ana Perez")).toHaveAttribute(
       "src",
-      "data:image/png;base64,QUJD"
+      expect.stringContaining("/uploads/ana.png")
     );
-    expect(
-      screen.getByText("Vista previa: aún no se guarda en tu cuenta.")
-    ).toBeInTheDocument();
     restaurar();
   });
 
@@ -324,7 +399,7 @@ describe("PerfilVendedor", () => {
     expect(screen.getByText("Teclado mecanico")).toBeInTheDocument();
   });
 
-  it("edita la biografia y guarda el texto sin espacios extremos", async () => {
+  it("edita la biografia y la guarda en la cuenta (RF16/RF17)", async () => {
     // Arrange
     const usuario = userEvent.setup();
     prepararCarga();
@@ -339,11 +414,38 @@ describe("PerfilVendedor", () => {
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
 
     // Assert
+    await waitFor(() =>
+      expect(actualizarPerfil).toHaveBeenCalledWith({
+        descripcion_personal: "Nueva biografia",
+      })
+    );
     expect(screen.getByText("Nueva biografia")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("conserva la biografia anterior si el backend falla", async () => {
+    // Arrange
+    const usuario = userEvent.setup();
+    prepararCarga();
+    actualizarPerfil.mockRejectedValueOnce(new Error("Descripcion rechazada"));
+    renderPerfil();
+    await screen.findByText("Teclado mecanico");
+
+    // Act
+    await usuario.click(screen.getByTitle("Editar descripción"));
+    const caja = screen.getByRole("textbox");
+    await usuario.clear(caja);
+    await usuario.type(caja, "Texto que no se guarda");
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+
+    // Assert
+    expect(await screen.findByText("Descripcion rechazada")).toBeInTheDocument();
     expect(
-      screen.getByText("Vista previa: aún no se guarda en tu cuenta.")
+      screen.getByText("Me gusta encontrar productos de buena calidad.")
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Texto que no se guarda")
+    ).not.toBeInTheDocument();
   });
 
   it("cancela la edicion de la biografia sin cambiar el texto", async () => {
@@ -386,6 +488,11 @@ describe("PerfilVendedor", () => {
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
 
     // Assert
+    await waitFor(() =>
+      expect(actualizarPerfil).toHaveBeenCalledWith({
+        descripcion_personal: "a".repeat(180),
+      })
+    );
     expect(screen.getByText("a".repeat(180))).toBeInTheDocument();
     expect(screen.queryByText(larga)).not.toBeInTheDocument();
   });
@@ -539,6 +646,7 @@ describe("PerfilVendedor", () => {
   it("usa el nombre y el avatar por defecto sin usuario en sesion", async () => {
     // Arrange
     getCurrentUser.mockReturnValue(null);
+    obtenerMiUsuario.mockResolvedValue({ data: null });
     prepararCarga({ productos: [], siguiendo: [], seguidores: [] });
 
     // Act
@@ -627,5 +735,124 @@ describe("PerfilVendedor", () => {
     // Assert
     expect(eliminarProductoPropio).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("carga Mi Feed con productos ajenos en orden aleatorio (RF22/RF23)", async () => {
+    // Arrange
+    const usuario = userEvent.setup();
+    prepararCarga();
+    listarProductos.mockResolvedValue({
+      data: {
+        productos: [
+          {
+            id: 90,
+            nombre: "Producto ajeno",
+            precio: 50000,
+            vendedor_id: 99,
+            vendedor: "Otra Tienda",
+            categoria: "Tecnologia",
+            stock: 3,
+          },
+          productoApi({ id: 1, vendedor_id: 10 }),
+        ],
+      },
+    });
+    renderPerfil();
+    await screen.findByText("Teclado mecanico");
+
+    // Act
+    await usuario.click(screen.getByRole("button", { name: "Mi Feed" }));
+
+    // Assert
+    expect(await screen.findByText("Producto ajeno")).toBeInTheDocument();
+    expect(screen.queryByText("Teclado mecanico")).not.toBeInTheDocument();
+    expect(listarProductos).toHaveBeenCalledWith({ page: 1, limit: 24 });
+  });
+
+  it("abre la ficha del producto al pulsar una tarjeta del perfil (RF54/RF98)", async () => {
+    // Arrange
+    const usuario = userEvent.setup();
+    prepararCarga();
+    renderPerfil();
+    await screen.findByText("Teclado mecanico");
+
+    // Act
+    await usuario.click(
+      screen.getByRole("button", { name: /Teclado mecanico/ })
+    );
+
+    // Assert
+    const dialogo = await screen.findByRole("dialog");
+    expect(
+      within(dialogo).getByRole("heading", { name: "Teclado mecanico" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("Comentario (opcional)")
+    ).not.toBeInTheDocument();
+  });
+
+  it("trata al comprador como perfil sin gestion de productos (RF11)", async () => {
+    // Arrange
+    getCurrentUser.mockReturnValue(usuarioFalso("comprador"));
+    obtenerMiUsuario.mockResolvedValue({
+      data: {
+        id: 7,
+        nombre_completo: "Ana Perez",
+        foto_perfil: null,
+        descripcion_personal: "Biografia del comprador.",
+      },
+    });
+    listarProductos.mockResolvedValue({
+      data: {
+        productos: [
+          {
+            id: 90,
+            nombre: "Producto ajeno",
+            precio: 50000,
+            vendedor_id: 99,
+            vendedor: "Otra Tienda",
+            categoria: "Tecnologia",
+            stock: 3,
+          },
+        ],
+      },
+    });
+
+    // Act
+    renderPerfil();
+
+    // Assert
+    expect(await screen.findByText("Producto ajeno")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Mis Productos" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Agregar Producto" })
+    ).not.toBeInTheDocument();
+    expect(listarMisProductos).not.toHaveBeenCalled();
+    expect(obtenerMiCuentaBancaria).not.toHaveBeenCalled();
+  });
+
+  it("avisa y deshabilita publicar sin cuenta bancaria (RF131/RF139)", async () => {
+    // Arrange
+    prepararCarga();
+    obtenerMiCuentaBancaria.mockResolvedValue({
+      data: { registrado: false, datos: null },
+    });
+
+    // Act
+    renderPerfil();
+
+    // Assert
+    expect(await screen.findByText("Teclado mecanico")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Agregar Producto" })
+    ).toBeDisabled();
+    expect(
+      screen.getByText(/Registra tu cuenta bancaria en Mi Tienda/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Ir a Mi Tienda" })
+    ).toBeInTheDocument();
   });
 });

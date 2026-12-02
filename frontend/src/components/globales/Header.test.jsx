@@ -277,7 +277,7 @@ describe("Header", () => {
     expect(await screen.findByText("Audífonos")).toBeInTheDocument();
   });
 
-  it("recarga las no leidas desde el dropdown y navega al login desde el perfil", async () => {
+  it("recarga las no leidas desde el dropdown y navega al perfil con sesion", async () => {
     // Arrange
     const user = userEvent.setup();
     getCurrentUser.mockReturnValue({ id: 7 });
@@ -311,6 +311,19 @@ describe("Header", () => {
     // Assert
     await waitFor(() => expect(contarNoLeidas).toHaveBeenCalledTimes(3));
     expect(screen.getByText("99+")).toBeInTheDocument();
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Perfil" }));
+
+    // Assert
+    expect(screen.getByTestId("ruta-actual").textContent).toBe("/profile");
+  });
+
+  it("navega al login desde el perfil sin sesion", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    getCurrentUser.mockReturnValue(null);
+    renderHeaderConRutas();
 
     // Act
     await user.click(screen.getByRole("button", { name: "Perfil" }));

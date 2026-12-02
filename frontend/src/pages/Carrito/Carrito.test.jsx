@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentUser } from "../../api/client.js";
+import { API_BASE_URL } from "../../constants/config.js";
 import {
   eliminarProducto,
   listarCarrito,
@@ -274,9 +275,21 @@ describe("Carrito", () => {
     // Assert
     expect(await screen.findByAltText("Teclado")).toHaveAttribute(
       "src",
-      "/uploads/teclado.png"
+      `${API_BASE_URL}/uploads/teclado.png`
     );
     expect(screen.queryByText("Descuentos aplicados")).not.toBeInTheDocument();
+  });
+
+  it("usa una imagen de respaldo cuando el producto no trae foto", async () => {
+    // Arrange
+    render(<Carrito />);
+
+    // Assert
+    const imagen = await screen.findByAltText("Audífonos");
+    expect(imagen).toHaveAttribute(
+      "src",
+      expect.stringContaining("product-placeholder.svg")
+    );
   });
 
   it("muestra los errores al cambiar cantidad y al eliminar", async () => {

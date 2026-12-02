@@ -14,6 +14,7 @@ export default function GrillaMisProductos({
   onEditar,
   onCambiarEstado,
   onEliminar,
+  onVerDetalle,
 }) {
   return (
     <div
@@ -25,6 +26,15 @@ export default function GrillaMisProductos({
       {productos.map((p) => (
         <div
           key={p.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => onVerDetalle?.(p)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onVerDetalle?.(p);
+            }
+          }}
           className="rounded-2xl overflow-hidden cursor-pointer transition-shadow"
           style={{
             backgroundColor: "var(--color-auth-card-bg)",
@@ -71,7 +81,10 @@ export default function GrillaMisProductos({
             {isMisProductos && (
               <button
                 title="Editar producto"
-                onClick={() => onEditar(p.raw)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onEditar(p.raw);
+                }}
                 className="absolute top-3 right-3 rounded-full flex items-center justify-center backdrop-blur-sm transition-colors"
                 style={{
                   width: "31px",
@@ -135,16 +148,20 @@ export default function GrillaMisProductos({
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    onCambiarEstado(p.id, p.raw?.pausado ? "activo" : "pausado")
-                  }
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onCambiarEstado(p.id, p.raw?.pausado ? "activo" : "pausado");
+                  }}
                   className="rounded-full border border-border-subtle px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-input-bg"
                 >
                   {p.raw?.pausado ? "Reactivar" : "Pausar"}
                 </button>
                 <button
                   type="button"
-                  onClick={() => onEliminar(p.id)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onEliminar(p.id);
+                  }}
                   className="rounded-full border border-report-red-text/40 px-3 py-1.5 text-xs font-semibold text-report-red-text hover:bg-report-red-bg/30"
                 >
                   Eliminar

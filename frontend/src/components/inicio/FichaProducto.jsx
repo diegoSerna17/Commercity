@@ -22,8 +22,6 @@ export default function FichaProducto({ product, onClose, onReportar, onIrPerfil
     alternar: alternarCalificacion,
     estrellas,
     setEstrellas,
-    comentario,
-    setComentario,
     enviando: enviandoCalificacion,
     error: errorCalificacion,
     exito: exitoCalificacion,
@@ -232,15 +230,6 @@ export default function FichaProducto({ product, onClose, onReportar, onIrPerfil
                     </button>
                   ))}
                 </div>
-
-                <textarea
-                  value={comentario}
-                  onChange={(event) => setComentario(event.target.value)}
-                  rows={2}
-                  maxLength={500}
-                  placeholder="Comentario (opcional)"
-                  className="w-full resize-none rounded-card border border-figma-divider bg-surface-container/70 px-3 py-2 text-body-sm text-on-surface outline-none placeholder:text-brand-muted-text focus:border-border-focus focus:ring-1 focus:ring-border-focus"
-                />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button

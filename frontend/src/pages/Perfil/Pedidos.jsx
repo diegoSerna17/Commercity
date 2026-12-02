@@ -9,13 +9,11 @@ import PedidosTabla from "./PedidosTabla.jsx";
 import {
   ESTADO_API,
   FILTROS,
-  fmt,
   mapearVenta,
 } from "./pedidosFormato.js";
 
 export default function Pedidos() {
   const [ventas, setVentas] = useState([]);
-  const [resumen, setResumen] = useState(null);
   const [filtro, setFiltro] = useState(FILTROS[0]);
   const [pagina, setPagina] = useState(1);
   const [totalPaginas, setTotalPaginas] = useState(1);
@@ -43,7 +41,6 @@ export default function Pedidos() {
       setVentas((actuales) =>
         numeroPagina === 1 ? nuevas : [...actuales, ...nuevas]
       );
-      setResumen(data.resumen ?? null);
       setTotalPaginas(data.total_paginas ?? 1);
       setError("");
     } catch (err) {
@@ -114,20 +111,6 @@ export default function Pedidos() {
             </button>
           ))}
         </div>
-
-        {resumen && (
-          <div className="flex flex-wrap gap-x-6 gap-y-1 mb-4 text-[13px]">
-            <span className="text-brand-muted-text">
-              Ventas: <span className="text-on-surface font-semibold">{resumen.total_ventas}</span>
-            </span>
-            <span className="text-brand-muted-text">
-              Total vendido: <span className="text-on-surface font-semibold">{fmt(resumen.total_bruto)}</span>
-            </span>
-            <span className="text-brand-muted-text">
-              Neto (90%): <span className="text-brand-orange font-semibold">{fmt(resumen.total_neto_vendedor)}</span>
-            </span>
-          </div>
-        )}
 
         {error && (
           <p className="text-report-red-text font-medium text-sm mb-4">{error}</p>

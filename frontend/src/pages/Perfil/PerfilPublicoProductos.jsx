@@ -9,7 +9,12 @@ import { formatPriceRounded } from "../../utils/formatPrice.js";
  * Estados de carga/error/vacio y grilla de productos del perfil publico, con
  * el mismo diseno y animaciones del catalogo de inicio.
  */
-export default function PerfilPublicoProductos({ cargando, error, productos }) {
+export default function PerfilPublicoProductos({
+  cargando,
+  error,
+  productos,
+  onVerDetalle,
+}) {
   return (
     <>
       <h2
@@ -48,9 +53,18 @@ export default function PerfilPublicoProductos({ cargando, error, productos }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-7 pb-10">
         {productos.map((product) => (
-          <article
+          <div
             key={product.id}
-            className="group relative rounded-3xl overflow-hidden flex flex-col transition-all duration-500 hover:-translate-y-2"
+            role="button"
+            tabIndex={0}
+            onClick={() => onVerDetalle?.(product)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onVerDetalle?.(product);
+              }
+            }}
+            className="group relative rounded-3xl overflow-hidden flex flex-col transition-all duration-500 hover:-translate-y-2 cursor-pointer"
             style={{
               backgroundColor: "var(--color-auth-card-bg)",
               boxShadow: "0 1px 3px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.2)",
@@ -171,7 +185,7 @@ export default function PerfilPublicoProductos({ cargando, error, productos }) {
                 </div>
               </div>
             </div>
-          </article>
+          </div>
         ))}
       </div>
     </>

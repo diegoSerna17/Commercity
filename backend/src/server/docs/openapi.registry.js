@@ -248,7 +248,7 @@ export const operaciones = [
     summary: "Crear producto (vendedor)",
     description: "Publica un producto con imagen obligatoria (multipart). Precio con IVA incluido (RF45/RF46/RF48).",
     auth: true, roles: ["vendedor"], body: crearProductoSchema, multipart: "imagen",
-    responses: creado("Producto creado.", { ...R400, ...R401, ...R403 }),
+    responses: creado("Producto creado.", { ...R400, ...R401, ...R403, 409: { description: "Cuenta bancaria incompleta: registre la cuenta en Mi Tienda antes de publicar (RF131/RF139)." } }),
   },
   {
     method: "put", path: "/api/productos/{id}", operationId: "editarProducto", tag: "Productos",
@@ -262,7 +262,7 @@ export const operaciones = [
     summary: "Pausar o reactivar un producto (vendedor)",
     description: "Pausa o reactiva una publicacion propia sin borrarla; un producto dado de baja no se reactiva (RF55).",
     auth: true, roles: ["vendedor"], params: productoIdParamsSchema, body: estadoProductoVendedorSchema,
-    responses: ok("Estado de la publicacion actualizado.", { ...R400, ...R401, ...R403, ...R404, 409: { description: "El producto fue eliminado y no se puede reactivar." } }),
+    responses: ok("Estado de la publicacion actualizado.", { ...R400, ...R401, ...R403, ...R404, 409: { description: "El producto fue eliminado y no se puede reactivar, o la cuenta bancaria esta incompleta (RF131/RF139)." } }),
   },
   {
     method: "delete", path: "/api/productos/{id}", operationId: "eliminarProductoPropio", tag: "Productos",

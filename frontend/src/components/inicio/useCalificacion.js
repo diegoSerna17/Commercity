@@ -28,13 +28,12 @@ export async function buscarPedidoDelVendedor(nombreVendedor) {
 
 /**
  * Estado y acciones de la calificacion del vendedor (RF107) dentro de la ficha
- * del producto: motivo de bloqueo, estrellas, comentario y envio.
+ * del producto: motivo de bloqueo, estrellas y envio.
  * @param {{ product?: object, vendedorId?: number|null }} opciones
  */
 export function useCalificacion({ product, vendedorId }) {
   const [abierta, setAbierta] = useState(false);
   const [estrellas, setEstrellas] = useState(0);
-  const [comentario, setComentario] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [exito, setExito] = useState("");
@@ -76,12 +75,10 @@ export function useCalificacion({ product, vendedorId }) {
         pedido_id: pedidoId,
         vendedor_id: vendedorId,
         estrellas,
-        comentario: comentario.trim() || undefined,
       });
 
       setExito("Calificacion registrada. Gracias por tu opinion.");
       setEstrellas(0);
-      setComentario("");
     } catch (err) {
       setError(err.message || "No se pudo registrar la calificacion.");
     } finally {
@@ -94,8 +91,6 @@ export function useCalificacion({ product, vendedorId }) {
     alternar,
     estrellas,
     setEstrellas,
-    comentario,
-    setComentario,
     enviando,
     error,
     exito,

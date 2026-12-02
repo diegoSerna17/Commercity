@@ -36,7 +36,7 @@ describe("Navbar", () => {
     cerrarSesion.mockResolvedValue({});
   });
 
-  it("oculta las secciones de vendedor a un comprador (M-22)", () => {
+  it("muestra Perfil al comprador y oculta las secciones de vendedor (M-22)", () => {
     // Arrange
     getCurrentUser.mockReturnValue({ id: 7, nombre_completo: "Ana", roles: ["comprador"] });
 
@@ -46,11 +46,12 @@ describe("Navbar", () => {
     // Assert
     expect(screen.getByRole("button", { name: /Inicio/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Carrito/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Perfil/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Historial de compras/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ajustes/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Perfil/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Tienda/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Pedidos/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Panel admin/ })).not.toBeInTheDocument();
   });
 
   it("muestra las secciones de vendedor a un vendedor", () => {
@@ -66,7 +67,7 @@ describe("Navbar", () => {
     expect(screen.getByRole("button", { name: /Pedidos/ })).toBeInTheDocument();
   });
 
-  it("muestra las secciones de vendedor al administrador (desajuste admin/vendedor)", () => {
+  it("muestra Perfil y Panel admin solo al administrador", () => {
     // Arrange
     getCurrentUser.mockReturnValue({ id: 1, nombre_completo: "Admin", roles: ["administrador"] });
 
@@ -77,6 +78,7 @@ describe("Navbar", () => {
     expect(screen.getByRole("button", { name: /Perfil/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Tienda/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pedidos/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Panel admin/ })).toBeInTheDocument();
   });
 
   it("navega al pulsar un item y cierra el sidebar", async () => {
@@ -142,8 +144,9 @@ describe("Navbar", () => {
 
     // Assert
     expect(screen.getByText("Usuario")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Perfil/ })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Perfil/ })
+      screen.queryByRole("button", { name: /Panel admin/ })
     ).not.toBeInTheDocument();
     expect(container.querySelector("aside").className).toContain(
       "-translate-x-full"

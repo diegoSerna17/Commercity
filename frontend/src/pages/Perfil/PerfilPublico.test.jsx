@@ -194,6 +194,25 @@ describe("PerfilPublico", () => {
     );
   });
 
+  it("abre la ficha del producto al pulsar una tarjeta (RF98)", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    listarProductos.mockResolvedValueOnce({
+      data: { productos: [productoApi()] },
+    });
+    renderPerfil();
+    await screen.findByText("Audífonos");
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /Audífonos/ }));
+
+    // Assert
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("Comentario (opcional)")
+    ).not.toBeInTheDocument();
+  });
+
   it("avisa cuando no hay productos publicados", async () => {
     // Act
     renderPerfil();

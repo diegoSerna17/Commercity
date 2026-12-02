@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getCurrentUser } from "../../api/client.js";
+import { getCurrentUser, setCurrentUser } from "../../api/client.js";
 import { AVATAR_COLOR, BIO_MAX_LENGTH } from "./perfilConstantes.js";
 import {
   AVATAR_POR_DEFECTO,
@@ -7,11 +7,16 @@ import {
   resolverUrlArchivo,
 } from "../../utils/mapearProducto.js";
 import {
+  actualizarPerfil,
+  obtenerMiUsuario,
+} from "../../services/usuarios.service.js";
+import {
   actualizarProducto,
   cambiarEstadoProducto,
   crearProducto,
   eliminarProductoPropio,
   listarMisProductos,
+  listarProductos,
 } from "../../services/productos.service.js";
 import { listarSeguidores, listarSiguiendo } from "../../services/seguidores.service.js";
 
@@ -24,6 +29,32 @@ import { listarSeguidores, listarSiguiendo } from "../../services/seguidores.ser
 function extraerListaProductos(respuesta) {
   if (Array.isArray(respuesta?.data)) return respuesta.data;
   return respuesta?.data?.productos ?? [];
+}
+
+/**
+ * Extrae la lista de productos de la respuesta publica de /api/productos.
+ * @param {object|null|undefined} respuesta
+ * @returns {Array<object>}
+ */
+function extraerCatalogo(respuesta) {
+  if (Array.isArray(respuesta?.data)) return respuesta.data;
+  return respuesta?.data?.productos ?? [];
+}
+
+/**
+ * Mezcla aleatoria Fisher-Yates (Mi Feed, RF22/RF23). No modifica el arreglo
+ * original.
+ * @template T
+ * @param {Array<T>} lista
+ * @returns {Array<T>}
+ */
+function barajar(lista) {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
 }
 
 /**
@@ -45,19 +76,22 @@ function mapearUsuarioSocial(usuario) {
 }
 
 /**
- * Estado y acciones del perfil del vendedor autenticado: catalogo propio,
- * relaciones sociales, edicion de avatar y biografia (en memoria) y modales.
+ * Estado y acciones del perfil del usuario autenticado: catalogo propio,
+ * Mi Feed, relaciones sociales, edicion de avatar y biografia contra la API.
+ * @param {{esVendedor?: boolean}} [opciones] Un comprador no gestiona productos.
  */
-export function usePerfilVendedor() {
+export function usePerfilVendedor({ esVendedor = true } = {}) {
   const currentUser = getCurrentUser();
   const nombrePerfil = currentUser?.nombre_completo || "Usuario";
   const [productos, setProductos] = useState([]);
+  const [feed, setFeed] = useState([]);
+  const [feedCargado, setFeedCargado] = useState(false);
   const [seguidores, setSeguidores] = useState([]);
   const [siguiendo, setSiguiendo] = useState([]);
-  const [activeTab, setActiveTab] = useState("mis-productos");
-  const [bioText, setBioText] = useState(
-    'Me gusta encontrar productos de buena calidad y apoyar tiendas con excelente atención. Siempre busco compras con buenas recomendaciones."'
+  const [activeTab, setActiveTab] = useState(
+    esVendedor ? "mis-productos" : "mi-feed"
   );
+  const [bioText, setBioText] = useState("");
   const [isEditingBio, setIsEditingBio] = useState(false);
   const [bioDraft, setBioDraft] = useState("");
   const [avatarSrc, setAvatarSrc] = useState(
@@ -82,25 +116,33 @@ export function usePerfilVendedor() {
     let activo = true;
 
     /**
-     * Carga en paralelo los productos y las relaciones sociales del vendedor
-     * autenticado. Si una peticion falla se registra el error y esa lista
-     * queda vacia, de modo que el perfil siga visible.
+     * Carga en paralelo los productos propios (solo vendedor), las relaciones
+     * sociales y el perfil real del usuario autenticado. Si una peticion falla
+     * se registra el error y esa lista queda vacia, de modo que el perfil siga
+     * visible.
      */
     const cargarDatosPerfil = async () => {
-      const [resProductos, resSiguiendo, resSeguidores] = await Promise.all([
-        listarMisProductos().catch(() => {
-          // La lista queda vacia; el perfil sigue visible con el resto de datos.
-          return null;
-        }),
-        listarSiguiendo().catch(() => {
-          // La lista queda vacia; no se bloquea el perfil por una relacion social.
-          return null;
-        }),
-        listarSeguidores().catch(() => {
-          // La lista queda vacia; no se bloquea el perfil por una relacion social.
-          return null;
-        }),
-      ]);
+      const [resProductos, resSiguiendo, resSeguidores, resUsuario] =
+        await Promise.all([
+          esVendedor
+            ? listarMisProductos().catch(() => {
+                // La lista queda vacia; el perfil sigue visible con el resto.
+                return null;
+              })
+            : Promise.resolve(null),
+          listarSiguiendo().catch(() => {
+            // La lista queda vacia; no se bloquea el perfil por una relacion social.
+            return null;
+          }),
+          listarSeguidores().catch(() => {
+            // La lista queda vacia; no se bloquea el perfil por una relacion social.
+            return null;
+          }),
+          obtenerMiUsuario().catch(() => {
+            // Sin perfil remoto se conservan los datos de la sesion local.
+            return null;
+          }),
+        ]);
 
       if (!activo) return;
 
@@ -115,6 +157,17 @@ export function usePerfilVendedor() {
       setProductos(listaProductos.map(mapearProducto));
       setSiguiendo(listaSiguiendo.map(mapearUsuarioSocial));
       setSeguidores(listaSeguidores.map(mapearUsuarioSocial));
+
+      // RF16/RF17: la descripcion y la foto se leen del backend, no de un mock.
+      const usuario = resUsuario?.data;
+      if (usuario) {
+        setBioText(usuario.descripcion_personal ?? "");
+        const foto = resolverUrlArchivo(usuario.foto_perfil);
+        if (foto) {
+          setAvatarSrc(foto);
+          setAvatarError(false);
+        }
+      }
     };
 
     cargarDatosPerfil();
@@ -122,7 +175,37 @@ export function usePerfilVendedor() {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [esVendedor]);
+
+  // RF22/RF23: Mi Feed muestra productos ajenos en orden aleatorio. Se carga
+  // una sola vez, la primera vez que se abre la pestana.
+  useEffect(() => {
+    if (activeTab !== "mi-feed" || feedCargado) return undefined;
+
+    let activo = true;
+
+    const cargarFeed = async () => {
+      try {
+        const respuesta = await listarProductos({ page: 1, limit: 24 });
+        const catalogo = extraerCatalogo(respuesta).filter(
+          (producto) =>
+            String(producto.vendedor_id) !== String(currentUser?.id)
+        );
+        if (activo) setFeed(barajar(catalogo.map(mapearProducto)));
+      } catch {
+        // Sin feed el perfil sigue visible; la grilla queda vacia.
+        if (activo) setFeed([]);
+      } finally {
+        if (activo) setFeedCargado(true);
+      }
+    };
+
+    cargarFeed();
+
+    return () => {
+      activo = false;
+    };
+  }, [activeTab, feedCargado, currentUser?.id]);
 
   const isMisProductos = activeTab === "mis-productos";
 
@@ -132,11 +215,28 @@ export function usePerfilVendedor() {
       setAvisoAvatar("Por favor selecciona un archivo de imagen.");
       return;
     }
+
+    const avatarAnterior = avatarSrc;
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
+      // Vista previa inmediata; luego se persiste en PATCH /api/usuarios/me.
       setAvatarError(false);
       setAvatarSrc(ev.target.result);
-      setAvisoAvatar("Vista previa: aún no se guarda en tu cuenta.");
+      setAvisoAvatar("");
+      try {
+        const res = await actualizarPerfil({}, file);
+        const fotoGuardada = resolverUrlArchivo(res?.data?.foto_perfil);
+        if (fotoGuardada) setAvatarSrc(fotoGuardada);
+        // El Navbar lee la foto del usuario guardado: se refresca la sesion local.
+        setCurrentUser({
+          ...getCurrentUser(),
+          foto_perfil: res?.data?.foto_perfil,
+        });
+        setAvisoAvatar("Foto de perfil actualizada.");
+      } catch (err) {
+        setAvatarSrc(avatarAnterior);
+        setAvisoAvatar(err?.message || "No se pudo guardar la foto de perfil.");
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -155,10 +255,19 @@ export function usePerfilVendedor() {
 
   const cancelEditBio = () => setIsEditingBio(false);
 
-  const saveBio = () => {
-    setBioText(bioDraft.trim().slice(0, BIO_MAX_LENGTH));
-    setIsEditingBio(false);
-    setAvisoBio("Vista previa: aún no se guarda en tu cuenta.");
+  const saveBio = async () => {
+    const texto = bioDraft.trim().slice(0, BIO_MAX_LENGTH);
+    try {
+      // RF16/RF17: la descripcion se guarda en la cuenta, no solo en pantalla.
+      await actualizarPerfil({ descripcion_personal: texto });
+      setBioText(texto);
+      setIsEditingBio(false);
+      setAvisoBio("");
+    } catch (err) {
+      // Se conserva la descripcion anterior si el backend rechaza el cambio.
+      setIsEditingBio(false);
+      setAvisoBio(err?.message || "No se pudo guardar la descripción.");
+    }
   };
 
   /**
@@ -233,6 +342,7 @@ export function usePerfilVendedor() {
   return {
     nombrePerfil,
     productos,
+    feed,
     seguidores,
     siguiendo,
     activeTab,

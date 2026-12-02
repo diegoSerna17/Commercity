@@ -89,21 +89,22 @@ function AppContent() {
               <Route path="/restore" element={<Restablecer />} />
               <Route path="/vendedor/:id" element={<PerfilPublico />} />
 
-              {/* M-22: rutas de vendedor, confirmadas por rol contra /api/usuarios/me */}
+              {/* RF11/RF14-RF23: el perfil es de cualquier usuario autenticado;
+                  las rutas de tienda y pedidos siguen exigiendo rol de vendedor. */}
               <Route
                 path="/profile"
                 element={
-                  <RutaProtegidaRol roles={ROLES_VENDEDOR}>
+                  <RutaProtegida>
                     <PerfilVendedor />
-                  </RutaProtegidaRol>
+                  </RutaProtegida>
                 }
               />
               <Route
                 path="/PerfilVendedor"
                 element={
-                  <RutaProtegidaRol roles={ROLES_VENDEDOR}>
+                  <RutaProtegida>
                     <PerfilVendedor />
-                  </RutaProtegidaRol>
+                  </RutaProtegida>
                 }
               />
               <Route

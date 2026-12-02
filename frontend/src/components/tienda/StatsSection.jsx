@@ -1,4 +1,4 @@
-import { ShoppingBag, DollarSign, Package, Percent, ArrowDownLeft } from "lucide-react";
+import { ShoppingBag, DollarSign, ArrowDownLeft } from "lucide-react";
 import { formatPriceRounded } from "../../utils/formatPrice.js";
 
 function StatCard({ label, value, icon }) {
@@ -33,6 +33,8 @@ function formatearFecha(valor) {
 
 /**
  * Estadisticas e ingresos reales de Mi Tienda (RF121/RF123, RF130-RF133).
+ * Una sola grilla: ventas, dinero recaudado (90%) y total vendido; el detalle
+ * contable (comision, consistencia) queda en el backend, no en la vista.
  * @param {{ tarjetas: object|null, ingresos: {resumen: object, items: Array}|null }} props
  */
 export default function StatsSection({ tarjetas, ingresos }) {
@@ -50,33 +52,20 @@ export default function StatsSection({ tarjetas, ingresos }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <StatCard
           label="Ventas Totales"
           value={tarjetas?.total_ventas ?? 0}
           icon={<ShoppingBag className="w-6 h-6" />}
         />
         <StatCard
-          label="Dinero Recaudado"
+          label="Dinero Recaudado (90%)"
           value={fmt(neto)}
           icon={<DollarSign className="w-6 h-6" />}
         />
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <StatCard
-          label="Unidades vendidas"
-          value={tarjetas?.unidades_vendidas ?? 0}
-          icon={<Package className="w-6 h-6" />}
-        />
-        <StatCard
-          label="Comisión plataforma"
-          value={fmt(tarjetas?.total_comision ?? 0)}
-          icon={<Percent className="w-6 h-6" />}
-        />
-        <StatCard
-          label="Ingresos netos (90%)"
-          value={fmt(ingresos?.resumen?.total_neto_vendedor ?? neto)}
+          label="Total vendido"
+          value={fmt(ingresos?.resumen?.total_bruto ?? 0)}
           icon={<ArrowDownLeft className="w-6 h-6" />}
         />
       </div>
@@ -112,16 +101,6 @@ export default function StatsSection({ tarjetas, ingresos }) {
             ))}
           </ul>
         </div>
-      )}
-
-      {ingresos?.resumen && (
-        <p className="font-sans text-brand-muted-text text-xs">
-          Transacciones registradas: {ingresos.resumen.total_transacciones} · Bruto{" "}
-          {fmt(ingresos.resumen.total_bruto)} · Comisión {fmt(ingresos.resumen.total_comision_plataforma)} ·{" "}
-          {ingresos.resumen.consistencia_90_10_validada
-            ? "flujo 90/10 consistente"
-            : "revisar consistencia 90/10"}
-        </p>
       )}
     </section>
   );

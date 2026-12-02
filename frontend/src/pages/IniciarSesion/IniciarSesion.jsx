@@ -34,8 +34,10 @@ const Login = () => {
       });
       // F4: la sesion viaja en la cookie httpOnly del backend; aqui solo se
       // guardan los datos no sensibles del usuario para la interfaz.
-      if (res.data.user) setCurrentUser(res.data.user);
-      navigate("/");
+      const usuario = res.data.user;
+      if (usuario) setCurrentUser(usuario);
+      // RF13: el administrador entra directo a su panel; el resto, al inicio.
+      navigate(usuario?.roles?.includes("administrador") ? "/admin" : "/");
     } catch (err) {
       setError(err.message || "No se pudo iniciar sesión");
     } finally {

@@ -10,22 +10,44 @@ const TARJETAS = {
 };
 
 describe("StatsSection", () => {
-  it("muestra ceros cuando tarjetas es nulo", () => {
+  it("muestra ceros cuando tarjetas e ingresos son nulos", () => {
     render(<StatsSection tarjetas={null} ingresos={null} />);
 
     expect(screen.getByText("Ventas Totales")).toBeInTheDocument();
-    expect(screen.getAllByText("0")).toHaveLength(2);
-    expect(screen.getAllByText("$0")).toHaveLength(3);
+    expect(screen.getByText("Dinero Recaudado (90%)")).toBeInTheDocument();
+    expect(screen.getByText("Total vendido")).toBeInTheDocument();
+    expect(screen.getAllByText("0")).toHaveLength(1);
+    expect(screen.getAllByText("$0")).toHaveLength(2);
   });
 
-  it("formatea los valores monetarios y las unidades", () => {
-    render(<StatsSection tarjetas={TARJETAS} ingresos={null} />);
+  it("formatea ventas, dinero recaudado y total vendido", () => {
+    render(
+      <StatsSection
+        tarjetas={TARJETAS}
+        ingresos={{ resumen: { total_bruto: 300000 }, items: [] }}
+      />
+    );
 
     expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("30")).toBeInTheDocument();
-    expect(screen.getByText("$250.000")).toBeInTheDocument();
-    // Sin ingresos, el neto de la ultima tarjeta cae al de las tarjetas.
-    expect(screen.getAllByText("$2.500.000")).toHaveLength(2);
+    expect(screen.getByText("$2.500.000")).toBeInTheDocument();
+    expect(screen.getByText("$300.000")).toBeInTheDocument();
+  });
+
+  it("no muestra comision, unidades ni el neto duplicado", () => {
+    render(
+      <StatsSection
+        tarjetas={TARJETAS}
+        ingresos={{ resumen: { total_bruto: 300000 }, items: [] }}
+      />
+    );
+
+    expect(screen.queryByText("Unidades vendidas")).not.toBeInTheDocument();
+    expect(screen.queryByText("Comisión plataforma")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ingresos netos (90%)")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Transacciones registradas/)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/flujo 90\/10/)).not.toBeInTheDocument();
   });
 
   it("lista los ultimos ingresos con fecha y montos", () => {
@@ -76,47 +98,5 @@ describe("StatsSection", () => {
     );
 
     expect(screen.getByText(/· REF-2 · Pendiente/)).toBeInTheDocument();
-  });
-
-  it("muestra el resumen y la consistencia del flujo 90/10", () => {
-    render(
-      <StatsSection
-        tarjetas={TARJETAS}
-        ingresos={{
-          items: [],
-          resumen: {
-            total_transacciones: 3,
-            total_bruto: 300000,
-            total_comision_plataforma: 30000,
-            total_neto_vendedor: 270000,
-            consistencia_90_10_validada: true,
-          },
-        }}
-      />
-    );
-
-    expect(screen.getByText(/Transacciones registradas: 3/)).toBeInTheDocument();
-    expect(screen.getByText(/flujo 90\/10 consistente/)).toBeInTheDocument();
-    expect(screen.getByText("$270.000")).toBeInTheDocument();
-  });
-
-  it("avisa cuando el flujo 90/10 no es consistente", () => {
-    render(
-      <StatsSection
-        tarjetas={null}
-        ingresos={{
-          items: [],
-          resumen: {
-            total_transacciones: 1,
-            total_bruto: 100000,
-            total_comision_plataforma: 10000,
-            total_neto_vendedor: 80000,
-            consistencia_90_10_validada: false,
-          },
-        }}
-      />
-    );
-
-    expect(screen.getByText(/revisar consistencia 90\/10/)).toBeInTheDocument();
   });
 });

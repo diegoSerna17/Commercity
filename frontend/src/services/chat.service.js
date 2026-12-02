@@ -18,11 +18,3 @@ export const enviarMensaje = (receptorId, mensaje) =>
     method: "POST",
     body: { receptor_id: receptorId, mensaje },
   });
-
-// Envía un archivo/imagen (multipart). El backend guarda el archivo y responde 201.
-export const enviarArchivo = (receptorId, archivo) => {
-  const form = new FormData();
-  form.append("receptor_id", String(receptorId));
-  form.append("archivo", archivo);
-  return request("/api/chat", { method: "POST", body: form, isForm: true });
-};

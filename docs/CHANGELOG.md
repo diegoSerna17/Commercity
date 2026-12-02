@@ -8,6 +8,66 @@ La version nunca se edita a mano: la fuente es `VERSION` en la raiz y se
 propaga con `node tools/sync-version.mjs`; se comprueba con
 `node tools/verificar-version.mjs`.
 
+## [1.5.10] - 2026-12-01
+
+Lote de correccion de la vista web (informe "Inspeccion de errores web"):
+11 defectos de frontend, 1 de backend (#5) y 1 de backend + BD con decision
+cerrada (#11). Base: `fix/plan-1.5-fase1-seguridad`; rama
+`fix/1.5.10-errores-vista-web`.
+
+### Corregido
+
+- **#1 Perfil del comprador (RF11, RF14-RF23, RF94)**: `/profile` y
+  `/PerfilVendedor` aceptan cualquier sesion; el Navbar muestra "Perfil" a todos
+  y "Panel admin" solo al administrador; el icono del topbar lleva a `/profile`.
+- **#2 Foto en el carrito**: `Carrito.jsx` resuelve `imagen_url` con
+  `resolverImagenProducto` y respaldo por categoria, igual que el catalogo.
+- **#3 Entregado (RF124/RF127)**: `PedidosTabla` normaliza "En Camino" a
+  "En camino" antes de buscar el siguiente estado; el selector ya ofrece
+  "Entregado".
+- **#4 Detalle desde el perfil (RF54/RF98)**: las tarjetas de Mis Productos y
+  del perfil publico abren `FichaProducto`; editar, pausar y eliminar detienen
+  la propagacion del clic.
+- **#6 Estadisticas de Mi Tienda**: quedan Ventas Totales, Dinero Recaudado
+  (90%) y Total vendido; se retiran comision, unidades, "Ingresos netos" y el
+  panel 90/10.
+- **#7 Pedidos**: se retira el bloque de totales; la vista queda con filtros y
+  tabla (RF125-RF128 vs RF134).
+- **#8 Mi Feed (RF22/RF23)**: lista productos ajenos con `GET /api/productos`,
+  excluye los propios y los baraja en el cliente.
+- **#9 Foto de perfil (RF14/RF15)**: se guarda con `PATCH /api/usuarios/me`
+  (multipart `avatar`), refresca la sesion y revierte si falla.
+- **#10 Descripcion (RF16/RF17)**: se carga y guarda con
+  `PATCH /api/usuarios/me`; conserva el texto anterior si el backend rechaza.
+- **#12 Calificacion (RF107)**: se retira el comentario opcional del frontend;
+  el backend y la BD no cambian (campo NULL opcional, sin migracion).
+- **#13 Acceso del administrador (RF13)**: el login lleva al panel en `/admin`
+  cuando el rol es administrador y el sidebar expone "Panel admin".
+- **#11 Chat (RF105, DEC-001)**: se oculta el clip y se elimina
+  `enviarArchivo`; la migracion `archivo_url` queda pendiente de aprobacion del
+  Director (no se reabre DEC-001).
+
+### Backend
+
+- **#5 Cuenta bancaria obligatoria (RF131/RF136/RF139)**: nuevo middleware que
+  responde 409 `CUENTA_BANCARIA_REQUERIDA` al publicar o reactivar un producto
+  sin cuenta completa. Se valida antes de multer para no dejar imagenes
+  huerfanas. El pago no se bloquea.
+- OpenAPI regenerado con el 409 de `POST /api/productos` y
+  `PATCH /api/productos/{id}/estado`.
+- `scripts/verificar-entorno.mjs` sin shebang: Vite movia los imports antes de
+  la primera linea y rompia la carga del test en el runner.
+
+### Pruebas
+
+- Backend: 676/676; cobertura 97.18 % lineas / 90.11 % ramas.
+- Frontend: 510/510 y `npm run lint` limpio.
+
+### Pendiente
+
+- **DEC-001 / RF105**: decidir con el Director si se reabre la migracion
+  `archivo_url` + `tipo_mensaje` y el multer del chat (hoy solo texto).
+
 ## [1.5.9] - 2026-11-13
 
 Lote de re-auditoría backend/API: dependencias, registro en apps, cuenta de la

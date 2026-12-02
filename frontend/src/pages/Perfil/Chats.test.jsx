@@ -1,10 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { getCurrentUser } from "../../api/client.js";
 import {
-  enviarArchivo,
   enviarMensaje,
   marcarMensajeLeido,
   obtenerConversacion,
@@ -16,7 +15,6 @@ vi.mock("../../api/client.js", () => ({
 }));
 
 vi.mock("../../services/chat.service.js", () => ({
-  enviarArchivo: vi.fn(),
   enviarMensaje: vi.fn(),
   marcarMensajeLeido: vi.fn(),
   obtenerConversacion: vi.fn(),
@@ -202,7 +200,7 @@ describe("Chats", () => {
     ).toBeInTheDocument();
   });
 
-  it("envia con Enter y adjunta un archivo", async () => {
+  it("envia con Enter y no muestra el clip de adjuntos", async () => {
     // Arrange
     const user = userEvent.setup();
     contactoGuardado();
@@ -218,24 +216,13 @@ describe("Chats", () => {
     await waitFor(() =>
       expect(enviarMensaje).toHaveBeenCalledWith(9, "Con enter")
     );
-
-    // Act
-    const archivo = new File(["pdf"], "factura.pdf", {
-      type: "application/pdf",
-    });
-    const selectorArchivo = document.querySelector('input[type="file"]');
-    fireEvent.click(screen.getByRole("button", { name: "Adjuntar archivo" }));
-    fireEvent.change(selectorArchivo, { target: { files: [] } });
-    fireEvent.change(selectorArchivo, { target: { files: [archivo] } });
-
-    // Assert
-    await waitFor(() =>
-      expect(enviarArchivo).toHaveBeenCalledWith(9, archivo)
-    );
-    expect(obtenerConversacion).toHaveBeenCalledTimes(3);
+    expect(
+      screen.queryByRole("button", { name: "Adjuntar archivo" })
+    ).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
   });
 
-  it("ignora el envio vacio y muestra los errores de mensaje y archivo", async () => {
+  it("ignora el envio vacio y muestra el error del mensaje", async () => {
     // Arrange
     const user = userEvent.setup();
     contactoGuardado();
@@ -258,17 +245,6 @@ describe("Chats", () => {
 
     // Assert
     expect(await screen.findByText("Mensaje caido")).toBeInTheDocument();
-
-    // Act
-    enviarArchivo.mockRejectedValueOnce({});
-    fireEvent.change(document.querySelector('input[type="file"]'), {
-      target: { files: [new File(["x"], "nota.txt", { type: "text/plain" })] },
-    });
-
-    // Assert
-    expect(
-      await screen.findByText("No se pudo enviar el archivo")
-    ).toBeInTheDocument();
   });
 
   it("vuelve atras con Volver", async () => {

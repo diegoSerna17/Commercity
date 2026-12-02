@@ -116,6 +116,20 @@ describe.skipIf(!habilitado)("E2E perfil y catalogo (RF51/RF55) contra MySQL rea
       rolVendedor.id,
     ]);
 
+    // RF131/RF139: el vendedor E2E tiene cuenta bancaria completa para que la
+    // reactivacion llegue a la validacion del producto y no al 409 de cuenta.
+    const { cifrarCampo } = await import("../../utils/cuentaBancaria.js");
+    await raw.query(
+      `INSERT INTO datos_bancarios
+         (usuario_id, titular_nombre, banco, tipo_cuenta, numero_cuenta)
+       VALUES (?, ?, 'Bancolombia', 'ahorros', ?)`,
+      [
+        vendedor.id,
+        cifrarCampo("Vendedor E2E", vendedor.id),
+        cifrarCampo("1234567890", vendedor.id),
+      ]
+    );
+
     productoPausado = await crearProducto(vendedor.id, "pausado");
     productoEliminado = await crearProducto(vendedor.id, "eliminado");
   }, 60000);
@@ -137,6 +151,7 @@ describe.skipIf(!habilitado)("E2E perfil y catalogo (RF51/RF55) contra MySQL rea
       await limpiar("DELETE FROM calificaciones_vendedores WHERE pedido_id IN (?)", [pedidoIds]);
       await limpiar("DELETE FROM pedidos WHERE comprador_id IN (?)", [usuarioIds]);
       await limpiar("DELETE FROM usuario_roles WHERE usuario_id IN (?)", [usuarioIds]);
+      await limpiar("DELETE FROM datos_bancarios WHERE usuario_id IN (?)", [usuarioIds]);
     }
     if (productoIds.length) {
       await limpiar("DELETE FROM productos WHERE id IN (?)", [productoIds]);

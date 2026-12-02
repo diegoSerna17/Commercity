@@ -16,6 +16,10 @@ import { requireRoles } from "../middleware/role.middleware.js";
 import { subirImagen } from "../config/multer.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
+  exigirCuentaBancariaCompleta,
+  exigirCuentaSiReactiva,
+} from "../middleware/cuentaBancaria.middleware.js";
+import {
   catalogoQuerySchema,
   productoIdParamsSchema,
   validarStockQuerySchema,
@@ -63,6 +67,9 @@ router.post(
   "/productos",
   authRequired,
   requireRoles(["vendedor"]),
+  // RF131/RF139: la cuenta bancaria se valida antes de multer para no dejar
+  // la imagen huerfana en uploads/ cuando la publicacion se rechaza (409).
+  exigirCuentaBancariaCompleta,
   subirImagen("imagen"),
   validate(crearProductoSchema),
   crearProductoVendedor
@@ -84,6 +91,8 @@ router.patch(
   requireRoles(["vendedor"]),
   validate(productoIdParamsSchema, "params"),
   validate(estadoProductoVendedorSchema),
+  // RF131/RF139: reactivar una publicacion exige cuenta bancaria completa.
+  exigirCuentaSiReactiva,
   cambiarEstadoProductoVendedor
 );
 router.delete(

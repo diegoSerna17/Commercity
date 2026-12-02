@@ -14,6 +14,7 @@ export default function PerfilCabecera({
   avatarInputRef,
   onAvatarChange,
   isMisProductos,
+  puedeAgregarProducto = true,
   seguidores,
   siguiendo,
   productos,
@@ -52,6 +53,7 @@ export default function PerfilCabecera({
           <PerfilInfo
             nombrePerfil={nombrePerfil}
             isMisProductos={isMisProductos}
+            puedeAgregarProducto={puedeAgregarProducto}
             seguidores={seguidores}
             siguiendo={siguiendo}
             productos={productos}
