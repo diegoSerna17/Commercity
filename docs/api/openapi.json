@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CommerCity API",
-    "version": "1.5.9",
+    "version": "1.5.10",
     "description": "API REST de la plataforma CommerCity (comprador, vendedor, administrador). Contratos de entrada generados desde esquemas Zod; respuestas con envoltorio uniforme { success, data }."
   },
   "servers": [
@@ -897,6 +897,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Cuenta bancaria incompleta: registre la cuenta en Mi Tienda antes de publicar (RF131/RF139).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvoltorioError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1492,7 +1502,7 @@
             }
           },
           "409": {
-            "description": "El producto fue eliminado y no se puede reactivar.",
+            "description": "El producto fue eliminado y no se puede reactivar, o la cuenta bancaria esta incompleta (RF131/RF139).",
             "content": {
               "application/json": {
                 "schema": {

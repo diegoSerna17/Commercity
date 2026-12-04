@@ -1,24 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   obtenerConversacion,
   enviarMensaje,
-  enviarArchivo,
   marcarMensajeLeido,
 } from "../../services/chat.service.js";
 import { getCurrentUser } from "../../api/client.js";
 import { API_BASE_URL } from "../../constants/config.js";
 import { formatearHora } from "../../utils/formatDate.js";
 import ReportarUsuario from "../../components/perfil/ReportarUsuario.jsx";
-import {
-  PaperclipIcon,
-  SendIcon,
-  MessageBubble,
-} from "./chatMensajes.jsx";
+import { SendIcon, MessageBubble } from "./chatMensajes.jsx";
 
 const Chats = () => {
   const navigate = useNavigate();
-  const fileInputRef = useRef(null);
 
   // JS Recupera el contacto desde sessionStorage (memoizado para no recargar la conversacion)
   const contacto = useMemo(() => {
@@ -104,24 +98,6 @@ const Chats = () => {
     }
   };
 
-  // JS Envia un archivo/imagen y refresca la conversacion
-  const handleArchivo = async (e) => {
-    const archivo = e.target.files?.[0];
-    e.target.value = "";
-    if (!archivo || enviando) return;
-    setEnviando(true);
-    setError("");
-    try {
-      await enviarArchivo(contacto.id, archivo);
-      const res = await obtenerConversacion(contacto.id);
-      setMensajes(res.data?.mensajes || []);
-    } catch (err) {
-      setError(err.message || "No se pudo enviar el archivo");
-    } finally {
-      setEnviando(false);
-    }
-  };
-
   if (!contacto) {
     return null;
   }
@@ -190,22 +166,6 @@ const Chats = () => {
         {/* TW Barra de entrada de mensajes */}
         <div className="p-4 sm:p-6 bg-surface-container-lowest border-t border-border-subtle">
           <div className="bg-surface-container/50 rounded-2xl p-2 flex items-center gap-3 border border-border-subtle shadow-inner">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*,.pdf,.doc,.docx,.txt,.zip"
-              className="hidden"
-              onChange={handleArchivo}
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="p-2 hover:bg-white/5 rounded-lg text-brand-muted-text"
-              title="Adjuntar archivo"
-              aria-label="Adjuntar archivo"
-            >
-              <PaperclipIcon />
-            </button>
             <input
               className="flex-1 bg-transparent border-none focus:ring-0 text-sm text-on-surface placeholder-brand-muted-text outline-none"
               placeholder="Escribe un mensaje..."

@@ -12,6 +12,11 @@ vi.mock("mysql2/promise", () => {
     if (typeof sql === "string" && sql.includes("AS revocado")) {
       return Promise.resolve([[{ activo: 1, token_version: 0, revocado: 0 }], undefined]);
     }
+    // RF131/RF139: las rutas de publicar/reactivar exigen cuenta bancaria; los
+    // tests de producto simulan un vendedor con la cuenta completa.
+    if (typeof sql === "string" && sql.includes("FROM datos_bancarios")) {
+      return Promise.resolve([[CUENTA_VENDEDOR], undefined]);
+    }
     return queryInterna(sql, ...resto);
   });
   query.mockImplementation = (fn) => { queryInterna.mockImplementation(fn); return query; };
@@ -26,7 +31,20 @@ vi.mock("mysql2/promise", () => {
   };
 });
 
-process.env.JWT_SECRET = process.env.JWT_SECRET || "secreto_test";
+const { encryptSensitive } = await import("../utils/crypto.js");
+
+// Cuenta bancaria completa del vendedor del token (id 2), con el mismo
+// cifrado/AAD que usa el backend en produccion (RNF11).
+const CUENTA_VENDEDOR = {
+  id: 1,
+  usuario_id: 2,
+  titular_nombre: encryptSensitive("Vendedor de Prueba", { aad: "2" }),
+  banco: "Bancolombia",
+  tipo_cuenta: "ahorros",
+  numero_cuenta: encryptSensitive("1234567890", { aad: "2" }),
+  es_commercity: 0,
+  updated_at: null,
+};
 
 // TASK-4.6: buffers con magic bytes reales; la subida valida el CONTENIDO
 // (no solo la extension/MIME declarados) antes de escribir en disco.

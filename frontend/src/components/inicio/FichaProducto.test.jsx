@@ -159,13 +159,17 @@ describe("FichaProducto", () => {
     expect(await screen.findByText("Sin stock")).toBeInTheDocument();
   });
 
-  it("califica al vendedor tras resolver el pedido del historial (RF107)", async () => {
+  it("califica al vendedor con estrellas, sin comentario (RF107)", async () => {
     // Arrange
     const user = userEvent.setup();
     renderFicha();
     await user.click(screen.getByRole("button", { name: "Calificar" }));
     await user.click(screen.getByRole("button", { name: "5 estrellas" }));
-    await user.type(screen.getByPlaceholderText("Comentario (opcional)"), "  Muy bueno  ");
+
+    // Assert: RF107 solo pide estrellas, no comentario.
+    expect(
+      screen.queryByPlaceholderText("Comentario (opcional)")
+    ).not.toBeInTheDocument();
 
     // Act
     await user.click(screen.getByRole("button", { name: "Enviar calificacion" }));
@@ -176,7 +180,6 @@ describe("FichaProducto", () => {
         pedido_id: 501,
         vendedor_id: 7,
         estrellas: 5,
-        comentario: "Muy bueno",
       })
     );
     expect(

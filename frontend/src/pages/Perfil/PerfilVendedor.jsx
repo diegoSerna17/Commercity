@@ -1,22 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Header from "../../components/globales/Header";
 import AgregarProducto from "../../components/perfil/AgregarProducto";
 import SeguidoresModal from "../../components/perfil/SeguidoresModal";
 import Modal from "../../components/globales/Modal";
+import FichaProducto from "../../components/inicio/FichaProducto";
 import GrillaMisProductos from "./GrillaMisProductos";
 import PerfilCabecera from "./PerfilCabecera";
 import PerfilPestanas from "./PerfilPestanas";
 import PerfilCalificaciones from "./PerfilCalificaciones.jsx";
 import { getCurrentUser } from "../../api/client.js";
 import { usePerfilVendedor } from "./usePerfilVendedor.js";
+import { agregarProducto } from "../../services/carrito.service.js";
+import { obtenerMiCuentaBancaria } from "../../services/tienda.service.js";
 
 export default function PerfilVendedor() {
+  const navigate = useNavigate();
   const usuarioActual = getCurrentUser();
+  const esVendedor = (usuarioActual?.roles ?? []).includes("vendedor");
   const [productoAEliminar, setProductoAEliminar] = useState(null);
   const [eliminandoProducto, setEliminandoProducto] = useState(false);
+  const [productoDetalle, setProductoDetalle] = useState(null);
+  const [cuentaBancaria, setCuentaBancaria] = useState(null);
   const {
     nombrePerfil,
     productos,
+    feed,
     seguidores,
     siguiendo,
     setActiveTab,
@@ -51,7 +60,38 @@ export default function PerfilVendedor() {
     handleActualizarProducto,
     handleCambiarEstadoProducto,
     handleEliminarProducto,
-  } = usePerfilVendedor();
+  } = usePerfilVendedor({ esVendedor });
+
+  // RF131/RF136/RF139: sin cuenta bancaria registrada no se puede publicar.
+  useEffect(() => {
+    if (!esVendedor) return undefined;
+
+    let activo = true;
+    obtenerMiCuentaBancaria()
+      .then((res) => {
+        if (activo) setCuentaBancaria(res?.data ?? null);
+      })
+      .catch(() => {
+        // Si la consulta falla no se bloquea el perfil: el backend sigue
+        // validando la cuenta al publicar (409).
+        if (activo) setCuentaBancaria(null);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [esVendedor]);
+
+  const cuentaPendiente = esVendedor && cuentaBancaria?.registrado === false;
+
+  /** RF104: un vendedor no compra su propio producto; el backend lo rechaza. */
+  async function manejarAgregarCarrito(product, cantidad) {
+    if (!usuarioActual) {
+      navigate("/login");
+      throw new Error("Inicia sesión para agregar productos al carrito");
+    }
+    await agregarProducto(product.id, cantidad);
+  }
 
   /** RF55: la baja se confirma en un modal accesible, no en window.confirm. */
   async function confirmarEliminarProducto() {
@@ -78,6 +118,25 @@ export default function PerfilVendedor() {
         className="flex-1 px-4 sm:px-6 lg:px-10 py-6 md:py-10 mx-auto w-full overflow-y-auto"
         style={{ maxWidth: "1200px" }}
       >
+        {cuentaPendiente && (
+          <div
+            role="status"
+            className="mb-6 flex flex-col gap-3 rounded-card border border-brand-orange/40 bg-brand-orange/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p className="text-body-sm font-semibold text-on-surface">
+              Registra tu cuenta bancaria en Mi Tienda antes de publicar
+              productos.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/store")}
+              className="rounded-full bg-brand-orange px-4 py-2 text-body-sm font-bold text-brand-dark-text transition hover:opacity-90"
+            >
+              Ir a Mi Tienda
+            </button>
+          </div>
+        )}
+
         <PerfilCabecera
           nombrePerfil={nombrePerfil}
           avatarSrc={avatarSrc}
@@ -87,6 +146,7 @@ export default function PerfilVendedor() {
           avatarInputRef={avatarInputRef}
           onAvatarChange={handleAvatarChange}
           isMisProductos={isMisProductos}
+          puedeAgregarProducto={!cuentaPendiente}
           seguidores={seguidores}
           siguiendo={siguiendo}
           productos={productos}
@@ -103,12 +163,16 @@ export default function PerfilVendedor() {
           onChangeBioDraft={setBioDraft}
         />
 
-        <PerfilPestanas isMisProductos={isMisProductos} onCambiarTab={setActiveTab} />
+        <PerfilPestanas
+          isMisProductos={isMisProductos}
+          onCambiarTab={setActiveTab}
+          mostrarMisProductos={esVendedor}
+        />
 
-        <PerfilCalificaciones vendedorId={usuarioActual?.id} />
+        {esVendedor && <PerfilCalificaciones vendedorId={usuarioActual?.id} />}
 
         <GrillaMisProductos
-          productos={productos}
+          productos={isMisProductos ? productos : feed}
           brokenImages={brokenImages}
           onImagenRota={(id) =>
             setBrokenImages((prev) => ({ ...prev, [id]: true }))
@@ -116,6 +180,7 @@ export default function PerfilVendedor() {
           isMisProductos={isMisProductos}
           onEditar={setProductoEnEdicion}
           onCambiarEstado={handleCambiarEstadoProducto}
+          onVerDetalle={setProductoDetalle}
           onEliminar={(id) =>
             setProductoAEliminar(
               productos.find((producto) => String(producto.id) === String(id)) ??
@@ -124,6 +189,14 @@ export default function PerfilVendedor() {
           }
         />
       </main>
+
+      {productoDetalle && (
+        <FichaProducto
+          product={productoDetalle}
+          onClose={() => setProductoDetalle(null)}
+          onAgregarCarrito={manejarAgregarCarrito}
+        />
+      )}
 
       {mostrarAgregarProducto && (
         <AgregarProducto

@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 export default function PerfilInfo({
   nombrePerfil,
   isMisProductos,
+  puedeAgregarProducto = true,
   seguidores,
   siguiendo,
   productos,
@@ -58,7 +59,13 @@ export default function PerfilInfo({
           {isMisProductos && (
             <button
               onClick={onAgregarProducto}
-              className="flex items-center gap-2.5 rounded-full font-semibold text-[13px] transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:shadow-md"
+              disabled={!puedeAgregarProducto}
+              title={
+                puedeAgregarProducto
+                  ? undefined
+                  : "Registra tu cuenta bancaria en Mi Tienda para publicar"
+              }
+              className="flex items-center gap-2.5 rounded-full font-semibold text-[13px] transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
               style={{
                 padding: "10px 20px",
                 backgroundColor: "var(--color-brand-orange)",

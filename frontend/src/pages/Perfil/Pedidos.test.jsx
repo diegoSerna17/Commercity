@@ -71,14 +71,15 @@ describe("Pedidos", () => {
     avanzarEstadoPedido.mockResolvedValue({ success: true });
   });
 
-  it("carga las ventas del vendedor y muestra la tabla", async () => {
+  it("carga las ventas del vendedor y muestra la tabla sin el resumen de Mi Tienda", async () => {
     // Act
     render(<Pedidos />);
 
     // Assert
     expect(await screen.findByText("Carlos Comprador")).toBeInTheDocument();
     expect(screen.getByText("1 producto")).toBeInTheDocument();
-    expect(screen.getByText(/Total vendido:/)).toBeInTheDocument();
+    expect(screen.queryByText(/Total vendido:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Neto \(90%\)/)).not.toBeInTheDocument();
     expect(listarVentas).toHaveBeenCalledWith({ estado: null, pagina: 1 });
   });
 
@@ -109,6 +110,30 @@ describe("Pedidos", () => {
     // Assert
     await waitFor(() => {
       expect(avanzarEstadoPedido).toHaveBeenCalledWith(50, "En camino");
+    });
+  });
+
+  it("ofrece Entregado para un pedido En Camino y lo guarda (RF127)", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    listarVentas.mockResolvedValueOnce(respuestaVentas("En camino"));
+    render(<Pedidos />);
+    await screen.findByText("Carlos Comprador");
+    const selector = screen.getByRole("combobox");
+
+    // Assert: la etiqueta de la interfaz es "En Camino" y ya puede avanzar.
+    expect(selector).toHaveValue("En Camino");
+    expect(selector).not.toBeDisabled();
+    expect(
+      screen.getByRole("option", { name: "Entregado" })
+    ).toBeInTheDocument();
+
+    // Act
+    await user.selectOptions(selector, "Entregado");
+
+    // Assert
+    await waitFor(() => {
+      expect(avanzarEstadoPedido).toHaveBeenCalledWith(50, "Entregado");
     });
   });
 
@@ -147,10 +172,10 @@ describe("Pedidos", () => {
     // Assert
     expect(await screen.findByText("Comprador")).toBeInTheDocument();
     const selectores = screen.getAllByRole("combobox");
-    // Defecto registrado en el ledger: "En camino" se muestra como "En Camino"
-    // pero SIGUIENTE_ESTADO no reconoce esa etiqueta y el selector queda deshabilitado.
+    // RF124: "En camino" se muestra como "En Camino" y ahora reconoce su
+    // siguiente estado permitido (Entregado).
     expect(selectores[0]).toHaveValue("En Camino");
-    expect(selectores[0]).toBeDisabled();
+    expect(selectores[0]).not.toBeDisabled();
     expect(selectores[1]).toHaveValue("Devuelto");
     expect(selectores[1]).toBeDisabled();
   });

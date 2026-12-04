@@ -87,6 +87,18 @@ describe("mapearProducto", () => {
     expect(card.vendedorAvatar).toBe(AVATAR_POR_DEFECTO);
   });
 
+  it("usa vendedor_nombre del shape de mis-productos (RF54)", () => {
+    // Act
+    const card = mapearProducto({
+      ...producto,
+      vendedor: undefined,
+      vendedor_nombre: "Ana Perez",
+    });
+
+    // Assert
+    expect(card.vendedorNombre).toBe("Ana Perez");
+  });
+
   it("no marca descuento cuando el producto no lo tiene", () => {
     // Act
     const card = mapearProducto({ ...producto, descuento_porcentaje: 0 });

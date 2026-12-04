@@ -10,6 +10,8 @@ import {
 import { obtenerResumenPedido } from "../../services/pedidos.service.js";
 import { validarStock } from "../../services/productos.service.js";
 import { formatPriceRounded } from "../../utils/formatPrice.js";
+import { resolverImagenProducto } from "../../utils/mapearProducto.js";
+import { aplicarFallbackImagenProducto } from "../../utils/productImageFallback.js";
 
 /** Icono de la accion eliminar producto del carrito. */
 function IconoEliminar() {
@@ -22,17 +24,6 @@ function IconoEliminar() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-    </svg>
-  );
-}
-
-/** Icono de respaldo para productos que no tienen imagen cargada. */
-function IconoProducto() {
-  return (
-    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand-muted-text)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-      <path d="M3 6h18" />
-      <path d="M16 10a4 4 0 0 1-8 0" />
     </svg>
   );
 }
@@ -68,7 +59,7 @@ export default function Carrito() {
           precioUnitario: item.precio_final,
           precioOriginal: item.descuento_porcentaje > 0 ? item.precio : null,
           cantidad: item.cantidad,
-          imagenUrl: item.imagen_url,
+          imagenUrl: resolverImagenProducto(item.imagen_url, item.producto_id),
         }))
       );
       setProductos(items);
@@ -210,15 +201,13 @@ export default function Carrito() {
 
                       <div className="flex items-center gap-4 pr-8 sm:pr-0 sm:flex-1 min-w-0">
                         <div className="flex-shrink-0 w-[70px] h-[70px] flex items-center justify-center rounded-card overflow-hidden bg-input-bg">
-                          {producto.imagenUrl ? (
-                            <img
-                              src={producto.imagenUrl}
-                              alt={producto.nombre}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <IconoProducto />
-                          )}
+                          <img
+                            src={producto.imagenUrl}
+                            alt={producto.nombre}
+                            data-product-id={producto.id}
+                            className="w-full h-full object-cover"
+                            onError={aplicarFallbackImagenProducto}
+                          />
                         </div>
 
                         <div className="flex-1 min-w-0">

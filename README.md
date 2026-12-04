@@ -1,6 +1,6 @@
 # CommerCity
 
-**Estado:** Proyecto académico en etapa productiva | Backend: 670/670 pruebas unitarias OK (46 archivos) | Frontend: 500/500 pruebas OK (65 archivos) | Integración MySQL local: 5 archivos / 23 pruebas con TEST_DB_* (2026-11-05) | Móvil (Capacitor) y Escritorio (Electron): cableados a la API, contratos OK | Cobertura backend: 97.17 % líneas / 90.08 % ramas; frontend: 96.95 % líneas reales (500 pruebas, medición 2026-11-10) | Última corrida registrada: backend y frontend 2026-11-13 (CHANGELOG 1.5.9)
+**Estado:** Proyecto académico en etapa productiva | Backend: 676/676 pruebas unitarias OK (47 archivos) | Frontend: 511/511 pruebas OK (65 archivos) | Integración MySQL local: 5 archivos / 23 pruebas con TEST_DB_* (2026-11-05) | Móvil (Capacitor) y Escritorio (Electron): cableados a la API, contratos OK | Cobertura backend: 97.18 % líneas / 90.11 % ramas; frontend: 96.95 % líneas reales (500 pruebas, medición 2026-11-10) | Última corrida registrada: backend y frontend 2026-12-02 (CHANGELOG 1.5.10)
 
 CommerCity es una plataforma de comercio electrónico para mercados locales con roles de comprador, vendedor y administrador. Incluye catálogo de productos con imágenes, carrito de compras, pedidos, pasarela de pago simulada, tiendas de vendedores, chat, notificaciones, seguidores, calificaciones, reportes de contenido y panel de administración.
 
@@ -642,6 +642,20 @@ Notas:
 ## Instalación y ejecución
 
 **Requisitos:** Node.js 22+ (el frontend exige `>=22.22.2`), npm y acceso a una base de datos MySQL 8 (el servidor compartido del equipo o una local).
+
+### Instalación rápida (un solo comando)
+
+Desde la raíz del repositorio, después de clonar:
+
+```bash
+npm run setup                          # instala todo y pregunta por la BD local
+npm run setup -- --sin-bd              # sin tocar MySQL
+npm run setup -- --omitir=escritorio   # salta módulos: backend,frontend,movil,escritorio
+```
+
+`setup.mjs` revisa Node 22+, npm y el cliente `mysql`; corre `npm ci` en `backend`, `frontend`, `apps/movil` y `apps/escritorio`; crea `backend/.env` con `DB_NAME=commercity_dev` y `JWT_SECRET`/`CRYPTO_SECRET_KEY` aleatorios (si ya existe, no lo toca); y, solo si lo confirmas, crea la BD local `commercity_dev` con el esquema, el seed y las migraciones. Nunca toca las bases compartidas y la contraseña de MySQL no viaja por argumentos.
+
+### Instalación manual
 
 Los pasos 4 y 5 son opcionales: solo se necesitan si vas a probar la app móvil o la de escritorio.
 

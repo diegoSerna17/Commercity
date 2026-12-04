@@ -1,0 +1,11 @@
+{
+  "name": "commercity",
+  "private": true,
+  "description": "Raiz del monorepo CommerCity: instalador unico",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "node setup.mjs"
+  }
+}

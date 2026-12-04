@@ -1,6 +1,11 @@
+import { useState } from "react";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import Header from "../../components/globales/Header";
+import FichaProducto from "../../components/inicio/FichaProducto";
+import Reportar from "../../components/inicio/Reportar";
 import ReportarUsuario from "../../components/perfil/ReportarUsuario.jsx";
-import { useParams, useLocation } from "react-router-dom";
+import { agregarProducto } from "../../services/carrito.service.js";
+import { getCurrentUser } from "../../api/client.js";
 import { usePerfilPublico } from "./usePerfilPublico.js";
 import PerfilPublicoHeader from "./PerfilPublicoHeader.jsx";
 import PerfilPublicoProductos from "./PerfilPublicoProductos.jsx";
@@ -15,6 +20,7 @@ import PerfilCalificaciones from "./PerfilCalificaciones.jsx";
 export default function PerfilPublico() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const state = location.state || {};
   const {
     vendedor,
@@ -30,6 +36,25 @@ export default function PerfilPublico() {
     enviarMensaje,
     alternarSeguimiento,
   } = usePerfilPublico(id, state);
+
+  const [productoDetalle, setProductoDetalle] = useState(null);
+  const [productoReportado, setProductoReportado] = useState(null);
+
+  /** RF104: agrega al carrito real; sin sesion redirige al login. */
+  async function manejarAgregarCarrito(product, cantidad) {
+    const compradorId = getCurrentUser()?.id;
+    if (!compradorId) {
+      navigate("/login");
+      throw new Error("Inicia sesión para agregar productos al carrito");
+    }
+    await agregarProducto(product.id, cantidad);
+  }
+
+  /** RF62/RF63: abre el reporte del producto desde la ficha. */
+  function manejarReportarProducto(product) {
+    setProductoDetalle(null);
+    setProductoReportado(product);
+  }
 
   return (
     <div
@@ -60,8 +85,25 @@ export default function PerfilPublico() {
           cargando={cargando}
           error={error}
           productos={productos}
+          onVerDetalle={setProductoDetalle}
         />
       </main>
+
+      {productoDetalle && (
+        <FichaProducto
+          product={productoDetalle}
+          onClose={() => setProductoDetalle(null)}
+          onReportar={manejarReportarProducto}
+          onAgregarCarrito={manejarAgregarCarrito}
+        />
+      )}
+
+      {productoReportado && (
+        <Reportar
+          producto={productoReportado}
+          onClose={() => setProductoReportado(null)}
+        />
+      )}
 
       {reportarAbierto && (
         <ReportarUsuario

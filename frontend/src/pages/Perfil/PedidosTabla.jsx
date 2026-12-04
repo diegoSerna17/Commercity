@@ -1,4 +1,5 @@
 import {
+  ESTADO_API,
   ETIQUETA_ESTADO,
   SIGUIENTE_ESTADO,
   estadoBadge,
@@ -60,8 +61,14 @@ export default function PedidosTabla({
               </td>
             </tr>
           ) : (
-            ventas.map((pedido) => (
-              <tr key={pedido.id} style={{ borderTop: "1px solid rgba(50,50,77,0.1)" }}>
+            ventas.map((pedido) => {
+              // RF124: la interfaz usa "En Camino" y la API "En camino"; se
+              // normaliza antes de buscar el siguiente nivel permitido.
+              const siguiente =
+                SIGUIENTE_ESTADO[ESTADO_API[pedido.estado] ?? pedido.estado];
+
+              return (
+                <tr key={pedido.id} style={{ borderTop: "1px solid rgba(50,50,77,0.1)" }}>
                 <td className="px-[24px] py-[20px] whitespace-nowrap">
                   <div className="flex items-center gap-3">
                     <div
@@ -95,19 +102,19 @@ export default function PedidosTabla({
                   <select
                     value={pedido.estado}
                     onChange={(event) => onCambiarEstado(pedido, event.target.value)}
-                    disabled={!SIGUIENTE_ESTADO[pedido.estado] || cambiandoId === pedido.id}
+                    disabled={!siguiente || cambiandoId === pedido.id}
                     aria-label={`Estado del pedido ${pedido.id}`}
                     className={`h-[23px] pl-[12px] pr-[8px] rounded-full text-[12px] font-medium cursor-pointer outline-none disabled:cursor-not-allowed disabled:opacity-70 ${estadoBadge[pedido.estado] ?? "bg-surface-variant2 text-on-surface-variant"}`}
                   >
                     <option value={pedido.estado} className="bg-auth-card-bg text-on-surface">
                       {pedido.estado}
                     </option>
-                    {SIGUIENTE_ESTADO[pedido.estado] && (
+                    {siguiente && (
                       <option
-                        value={ETIQUETA_ESTADO[SIGUIENTE_ESTADO[pedido.estado]] ?? SIGUIENTE_ESTADO[pedido.estado]}
+                        value={ETIQUETA_ESTADO[siguiente] ?? siguiente}
                         className="bg-auth-card-bg text-on-surface"
                       >
-                        {ETIQUETA_ESTADO[SIGUIENTE_ESTADO[pedido.estado]] ?? SIGUIENTE_ESTADO[pedido.estado]}
+                        {ETIQUETA_ESTADO[siguiente] ?? siguiente}
                       </option>
                     )}
                   </select>
@@ -127,7 +134,8 @@ export default function PedidosTabla({
                   <span className="text-on-surface text-[16px]">{fmt(pedido.monto)}</span>
                 </td>
               </tr>
-            ))
+              );
+            })
           )}
         </tbody>
       </table>

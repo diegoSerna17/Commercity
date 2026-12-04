@@ -71,7 +71,7 @@ export function mapearProducto(producto) {
     imageAlt: producto.nombre,
     description: producto.descripcion,
     vendedorId: producto.vendedor_id,
-    vendedorNombre: producto.vendedor,
+    vendedorNombre: producto.vendedor ?? producto.vendedor_nombre,
     vendedorAvatar: resolverAvatar(producto.vendedor_foto),
     badge: descuento > 0 ? `-${descuento}%` : null,
     badgeBg: descuento > 0 ? "bg-figma-accent-blue" : null,

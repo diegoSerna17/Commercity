@@ -16,6 +16,7 @@ function renderLogin() {
       <Routes>
         <Route path="/login" element={<IniciarSesion />} />
         <Route path="/" element={<h1>Inicio</h1>} />
+        <Route path="/admin" element={<h1>Panel admin</h1>} />
       </Routes>
     </MemoryRouter>
   );
@@ -36,7 +37,7 @@ describe("IniciarSesion", () => {
     // Arrange
     const user = userEvent.setup();
     const usuario = { id: 7, nombre_completo: "Ana", roles: ["comprador"] };
-    request.mockResolvedValue({ success: true, data: { token: "jwt-secreto", user: usuario } });
+    request.mockResolvedValue({ success: true, data: { user: usuario } });
     renderLogin();
 
     // Act
@@ -52,6 +53,27 @@ describe("IniciarSesion", () => {
     expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();
     // F4: el JWT nunca se persiste en localStorage.
     expect(localStorage.getItem("token")).toBeNull();
+  });
+
+  it("lleva al administrador directo al panel y al comprador al inicio (RF13)", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    request.mockResolvedValue({
+      success: true,
+      data: {
+        user: { id: 1, nombre_completo: "Admin", roles: ["administrador"] },
+      },
+    });
+    renderLogin();
+
+    // Act
+    await completarCredenciales(user, "admin@correo.com");
+    await user.click(screen.getByRole("button", { name: /Entrar/ }));
+
+    // Assert
+    expect(
+      await screen.findByRole("heading", { name: "Panel admin" })
+    ).toBeInTheDocument();
   });
 
   it("muestra el error del backend y no navega", async () => {
