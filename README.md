@@ -1,12 +1,12 @@
 # CommerCity
 
-**Estado:** Proyecto académico en etapa productiva | Backend: 676/676 pruebas unitarias OK (47 archivos) | Frontend: 511/511 pruebas OK (65 archivos) | Integración MySQL local: 5 archivos / 23 pruebas con TEST_DB_* (2026-11-05) | Móvil (Capacitor) y Escritorio (Electron): cableados a la API, contratos OK | Cobertura backend: 97.18 % líneas / 90.11 % ramas; frontend: 96.95 % líneas reales (500 pruebas, medición 2026-11-10) | Última corrida registrada: backend y frontend 2026-12-02 (CHANGELOG 1.5.10)
+**Estado:** Proyecto académico en etapa productiva | Backend: 676/676 pruebas unitarias OK (47 archivos) | Frontend: 511/511 pruebas OK (65 archivos) | Integración MySQL local: 5 archivos / 23 pruebas con TEST_DB_* (2026-11-05) | Móvil (Capacitor) y Escritorio (Electron): cableados a la API, contratos OK | Cobertura backend: 97.18 % líneas / 90.11 % ramas; frontend: 96.95 % líneas reales (500 pruebas, medición 2026-11-10) | Última corrida registrada: backend y frontend 2026-12-02 (bitácora 1.5.10)
 
 CommerCity es una plataforma de comercio electrónico para mercados locales con roles de comprador, vendedor y administrador. Incluye catálogo de productos con imágenes, carrito de compras, pedidos, pasarela de pago simulada, tiendas de vendedores, chat, notificaciones, seguidores, calificaciones, reportes de contenido y panel de administración.
 
 ## Contexto académico
 
-Proyecto productivo desarrollado en el marco del **SENA**, programa **Tecnólogo en Análisis y Desarrollo de Software (ADSO)**, como alternativa de **Proyecto Productivo** dentro de la **Formación Profesional Integral (FPI)** y la **etapa productiva**. La fuente única de requerimientos es el documento oficial vigente (versión final del 2026-08-20), conservado por el equipo fuera del control de versiones; el mapeo RF/RNF aplicado al código está en `docs/bd/modelo-datos.md` y `docs/api/inventario-endpoints.md`.
+Proyecto productivo desarrollado en el marco del **SENA**, programa **Tecnólogo en Análisis y Desarrollo de Software (ADSO)**, como alternativa de **Proyecto Productivo** dentro de la **Formación Profesional Integral (FPI)** y la **etapa productiva**. La fuente única de requerimientos es el documento oficial vigente (versión final del 2026-08-20), conservado por el equipo fuera del control de versiones. En esta rama se publica solo lo necesario para ejecutar el proyecto; el mapeo RF/RNF, el modelo de datos y las guías viven en el repositorio ECOMMERCE. Los contratos de la API están en `docs/api/`.
 
 ## Características principales
 
@@ -431,8 +431,9 @@ sequenceDiagram
 ### 9. Base de datos (MySQL 8)
 
 El esquema vigente tiene 17 tablas de negocio más el ledger
-`schema_migrations`; el detalle de columnas y el diagrama entidad-relación
-están en `docs/bd/modelo-datos.md`.
+`schema_migrations`; el DDL completo es `schema_commercity.sql`, en la raíz
+del repositorio. El modelo de datos documentado es una de las piezas que vive
+en el repositorio ECOMMERCE.
 
 #### 9.1 Migraciones y ledger
 
@@ -542,11 +543,17 @@ interactiva en `http://localhost:3000/api/docs` con el backend en ejecución.
 
 ## Estructura del repositorio
 
+Esta rama publica **solo el código funcional**: lo necesario para ejecutar el
+proyecto. La documentación del equipo (requerimientos, guías, arquitectura e
+informes) se conserva en el repositorio ECOMMERCE. Sí se versionan aquí la
+bitácora (`docs/CHANGELOG.md`), la spec de la versión en curso
+(`docs/specs/`) y los contratos de la API (`docs/api/`).
+
 ```text
 COMMER CITY/
 ├── backend/
 │   └── src/server/
-│       ├── __tests__/      # 51 archivos de pruebas: 46 unitarios y 5 de integración (Vitest + supertest)
+│       ├── __tests__/      # 52 archivos de pruebas: 47 unitarios y 5 de integración (Vitest + supertest)
 │       ├── config/         # db.js, multer.js
 │       ├── controllers/    # Controladores por módulo (incluye subcarpeta admin/)
 │       ├── db/             # Migraciones SQL incrementales (000 y 008-021, idempotentes, con rollback en comentarios)
@@ -573,15 +580,17 @@ COMMER CITY/
 │   ├── movil/              # Snapshot versionado de la app Capacitor (www/ con api.js de los 76 endpoints)
 │   ├── escritorio/         # Snapshot versionado de la app Electron (src/ con api.js)
 │   └── README.md           # Builds (APK/EXE), exclusiones y notas de firma (keystore)
-├── docs/                   # Requerimientos, entregas, informes y evidencias
-│   ├── informes/           # Versionada por excepción (ver .gitignore): INFORME_AUDITORIA_PREVIEW_*.md
-│   │   └── INFORME_AUDITORIA_PREVIEW_2026-10-05.md
-│   ├── DRIVE/              # Documentación del equipo (315 archivos, ~31 MB: Documentación, Guía de Diseño, Iconos, Imágenes). Rutas de hasta 179 caracteres: en Windows usa `git config --global core.longpaths true` (ver docs/guias/ramas-obsoletas.md)
-│   ├── CHANGELOG.md        # Bitácora de cambios (fecha real, evidencia y estado)
-│   └── AVANCES/            # Fuentes locales de las apps + PRUEBAS (gitignorado)
+├── docs/
+│   ├── api/                # Contratos de la API: openapi.json, entidades.md, inventario-endpoints.md y Swagger
+│   ├── specs/              # Specs de los planes de trabajo (1.5.10: errores de vista web)
+│   └── CHANGELOG.md        # Bitácora de cambios (fecha real, evidencia y estado)
 ├── schema_commercity.sql   # Esquema oficial (crea la BD local commercity_dev; guarda A-6 contra las bases compartidas)
 ├── seed_commercity.sql     # Datos de prueba (usuarios con hashes bcrypt, productos, pedidos)
+├── setup.mjs               # Instalador único: npm run setup (backend, frontend, apps y BD local)
+├── package.json            # Raíz del monorepo: script setup
 ├── VERSION                 # Versión SemVer del proyecto
+├── Dockerfile              # Imagen del backend (multi-stage; copia docs/api para /api/docs)
+├── docker-compose.yml      # Entorno de desarrollo: MySQL 8 + API con healthcheck
 └── .gitignore
 ```
 
@@ -632,12 +641,10 @@ git pull origin PREVIEW
 
 Notas:
 
-- `PREVIEW` contiene el código consolidado (backend, frontend, apps, esquema y seed SQL, README) **más** la documentación del equipo trackeada en git: `docs/DRIVE/` (315 archivos: Documentación, Guía de Diseño, Iconos, Imágenes de Categorías), `docs/informes/` y `docs/CHANGELOG.md`.
-- `docs/DRIVE` pesa ~31 MB y tiene rutas de hasta 179 caracteres: en Windows activa `git config --global core.longpaths true` o usa un checkout disperso que lo excluya (detalle en `docs/guias/ramas-obsoletas.md`).
-- NO se versionan en PREVIEW los dumps de base de datos (carpeta `docs/DRIVE/Base de Datos - Commercity 2.0/`, con hashes bcrypt y datos personales) por ser un repositorio público, ni `graphify-out/`, `Scripts.txt` ni el resto de carpetas de `docs/` (LAST VERSION, metodologia, etc.), que viven solo en el repositorio ECOMMERCE.
-- `PREVIEW` se actualiza con merge desde `main` (del repositorio ECOMMERCE); en esos merges el `docs/CHANGELOG.md` de PREVIEW **no se modifica** — la bitácora oficial del proyecto se lleva en ECOMMERCE.
-- Las ramas `main` y `master` del repositorio oficial **no se tocan**: las organizan los líderes al finalizar el proyecto.
+- `PREVIEW` contiene **solo el código funcional**: backend, frontend, apps, esquema y seed SQL, `docs/api/`, la bitácora `docs/CHANGELOG.md`, la spec de la versión en curso y este README. La documentación del equipo (requerimientos, guías, arquitectura e informes) se conserva en el repositorio ECOMMERCE y no se publica aquí.
 - La rama no incluye secretos: solo va `backend/.env.example`; cada quien crea su propio `.env`.
+- Las ramas `main` y `master` del repositorio oficial **no se tocan**: las organizan los líderes al finalizar el proyecto.
+- `PREVIEW` se actualiza desde `main` del repositorio ECOMMERCE.
 
 ## Instalación y ejecución
 
@@ -732,7 +739,7 @@ Get-Content .\seed_commercity.sql -Raw | mysql -u root -p --default-character-se
 
 **Migraciones incrementales:** viven en `backend/src/server/db/` (`000` y `008`-`021`, idempotentes, con rollback en comentarios) y se aplican en orden con `npm run db:migrate` desde `backend/` (registra cada archivo en `schema_migrations` con checksum; se niega a tocar una base compartida sin `--permitir-compartida`). Una base local creada con `schema_commercity.sql` ya trae el esquema vigente **incluidas las migraciones 015-021** (columnas `token_version`/`password_changed_at`, tabla `auditoria_acciones`, longitudes bancarias, UNIQUE `(pedido_id, vendedor_id)`, perfil/términos y pausa de productos, índices de rendimiento y `CHECK (stock >= 0)`), y esas siete quedan registradas en `schema_migrations` con su checksum: `db:migrate` las omite y solo aplica las anteriores. Contra la **base compartida del equipo** el líder aplica las migraciones pendientes **antes** de arrancar el backend.
 
-**Eventos programados:** el esquema define `limpiar_carritos_inactivos` (RF109) y `purgar_tokens_invalidados`; ambos requieren `event_scheduler = ON` en el servidor MySQL (ver `docs/guias/despliegue.md`).
+**Eventos programados:** el esquema define `limpiar_carritos_inactivos` (RF109) y `purgar_tokens_invalidados`; ambos requieren `event_scheduler = ON` en el servidor MySQL.
 
 **Contraseña del seed:** el seed solo versiona hashes bcrypt; la contraseña de las cuentas de prueba se solicita al líder por canal privado (R-1) y se rota con `backend/scripts/gen-seed-hashes.mjs` (la clave entra por variable de entorno, nunca por argumentos). Las cuentas bancarias del seed van cifradas (`iv:tag:dato`): se regeneran con `backend/scripts/gen-seed-cuentas.mjs` y la clave de desarrollo.
 
@@ -815,9 +822,9 @@ Cobertura del backend (`npm run test:coverage`, proveedor v8; medición 2026-11-
 | Functions  | 99.33%       | 99%                |
 | Lines      | 97.17%       | 97%                |
 
-Cobertura del frontend: la cifra **75.31 %** del CHANGELOG 1.3.1 era una métrica histórica que solo medía los archivos con pruebas. La línea base real de todo `src/` era **41.30 % Lines (888/2150, medición 2026-10-15)**; tras el lote de pruebas de 2026-11 es **96.95 % Lines (500 pruebas, medición 2026-11-10)**, con umbrales en `frontend/vite.config.js` (Lines 93, Statements 92, Functions 89, Branches 82) y M-27 cerrado. Ver `docs/guias/pruebas.md`.
+Cobertura del frontend: la cifra **75.31 %** de la bitácora 1.3.1 era una métrica histórica que solo medía los archivos con pruebas. La línea base real de todo `src/` era **41.30 % Lines (888/2150, medición 2026-10-15)**; tras el lote de pruebas de 2026-11 es **96.95 % Lines (500 pruebas, medición 2026-11-10)**, con umbrales en `frontend/vite.config.js` (Lines 93, Statements 92, Functions 89, Branches 82) y M-27 cerrado.
 
-E2E con backend vivo (2026-09-28): runner de los endpoints de entonces (69) = **129/129** y capa de red de los `api.js` reales de móvil/escritorio = **102/102** (incluye RF4 recover/reset 12/12). Evidencia conservada por el equipo en `docs/AVANCES/PRUEBAS/` (local, fuera del repositorio) y en `docs/CHANGELOG.md`.
+E2E con backend vivo (2026-09-28): runner de los endpoints de entonces (69) = **129/129** y capa de red de los `api.js` reales de móvil/escritorio = **102/102** (incluye RF4 recover/reset 12/12).
 
 ### Entorno local de pruebas (API + web)
 
@@ -876,7 +883,7 @@ Los 76 endpoints se agrupan por módulo (detalle en `backend/src/server/routes/`
 
 Los nombres exactos, verbos y cuerpos de cada endpoint están en los archivos de rutas del backend.
 
-> **Referencia generada desde Zod (ver `VERSION`):** interactiva en `http://localhost:3000/api/docs` (Scalar) y JSON en `/api/openapi.json` — ver `docs/api/openapi.json`, `docs/api/entidades.md` (50 contratos), `docs/api/inventario-endpoints.md`, `docs/bd/modelo-datos.md`, `docs/arquitectura.md` y `docs/guias/`. Se regenera con `npm run docs:api` y `npm run docs:entidades` desde `backend/`.
+> **Referencia de la API:** interactiva en `http://localhost:3000/api/docs` (Scalar) y JSON en `/api/openapi.json` — ver `docs/api/openapi.json`, `docs/api/entidades.md` (50 contratos) y `docs/api/inventario-endpoints.md`. Se regenera con `npm run docs:api` y `npm run docs:entidades` desde `backend/`.
 
 ## Roles del sistema
 
@@ -908,4 +915,4 @@ El seed completo trae 20 usuarios (1 administrador con los tres roles, 10 vended
 
 # Uso académico y créditos
 
-Proyecto con fines exclusivamente educativos, desarrollado como proyecto productivo del **SENA** (programa ADSO) en el marco de la Formación Profesional Integral. Distribuido bajo licencia **ISC** (ver `LICENSE`; coherente con `backend/package.json`, DEC-007). Los requerimientos y entregas del equipo se conservan localmente en `docs/`; el registro de cambios del proyecto está en `docs/CHANGELOG.md`.
+Proyecto con fines exclusivamente educativos, desarrollado como proyecto productivo del **SENA** (programa ADSO) en el marco de la Formación Profesional Integral. Licencia **ISC** (la declara `backend/package.json`; el texto completo de la licencia se conserva en el repositorio ECOMMERCE). La documentación del equipo (requerimientos, guías, arquitectura e informes) también vive allí; esta rama publica el código funcional, los contratos de `docs/api/`, la bitácora y la spec de la versión en curso.
